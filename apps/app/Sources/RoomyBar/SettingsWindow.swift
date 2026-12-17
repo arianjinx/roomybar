@@ -133,6 +133,12 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     while status.numberOfRows > 0 { status.removeRow(at: 0) }
     status.addRow(with: statusRow(localized("Menu bar list:"), granted: controller.hasListAccess, action: #selector(allowList)))
     status.addRow(with: statusRow(localized("Accessibility:"), granted: controller.hasAccessibility, action: #selector(allowAccessibility)))
+    if let problem = controller.listAccessError, !controller.hasListAccess {
+      let note = NSTextField(wrappingLabelWithString: problem)
+      note.textColor = .systemRed
+      note.preferredMaxLayoutWidth = 300
+      status.addRow(with: [NSGridCell.emptyContentView, note])
+    }
     status.column(at: 0).xPlacement = .trailing
   }
 
@@ -193,7 +199,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   @objc private func allowList() {
-    _ = controller.requestListAccess()
+    controller.requestListAccess()
     refresh()
   }
 

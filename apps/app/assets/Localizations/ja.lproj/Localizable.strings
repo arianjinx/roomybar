@@ -61,3 +61,6 @@
 "Use Selection for Find" = "選択部分を検索に使用";
 "Use ⌘, ⌥ or ⌃ in the shortcut." = "ショートカットには⌘、⌥、⌃のいずれかを使ってください。";
 "macOS already uses this shortcut. Pick another." = "このショートカットはmacOSが使用しています。別のものを選んでください。";
+"Choose the file named %@." = "%@という名前のファイルを選択してください。";
+"macOS did not let RoomyBar read that file." = "macOSがRoomyBarにそのファイルの読み取りを許可しませんでした。";
+"RoomyBar could not save its access: %@" = "RoomyBarはアクセス権を保存できませんでした: %@";

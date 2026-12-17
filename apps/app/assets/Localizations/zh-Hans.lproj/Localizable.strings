@@ -61,3 +61,6 @@
 "Use Selection for Find" = "使用所选内容查找";
 "Use ⌘, ⌥ or ⌃ in the shortcut." = "快捷键需包含 ⌘、⌥ 或 ⌃。";
 "macOS already uses this shortcut. Pick another." = "macOS 已在使用此快捷键。请另选一个。";
+"Choose the file named %@." = "请选择名为 %@ 的文件。";
+"macOS did not let RoomyBar read that file." = "macOS 未允许 RoomyBar 读取该文件。";
+"RoomyBar could not save its access: %@" = "RoomyBar 无法保存访问权限：%@";

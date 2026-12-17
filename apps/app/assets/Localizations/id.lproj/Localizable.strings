@@ -61,3 +61,6 @@
 "Use Selection for Find" = "Gunakan Pilihan untuk Mencari";
 "Use ⌘, ⌥ or ⌃ in the shortcut." = "Gunakan ⌘, ⌥, atau ⌃ dalam pintasan.";
 "macOS already uses this shortcut. Pick another." = "macOS sudah menggunakan pintasan ini. Pilih yang lain.";
+"Choose the file named %@." = "Pilih berkas bernama %@.";
+"macOS did not let RoomyBar read that file." = "macOS tidak mengizinkan RoomyBar membaca berkas itu.";
+"RoomyBar could not save its access: %@" = "RoomyBar tidak dapat menyimpan aksesnya: %@";

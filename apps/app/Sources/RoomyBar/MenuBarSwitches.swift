@@ -28,19 +28,28 @@ final class MenuBarSwitches {
     return CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
   }
 
-  /// Opens a panel on the folder and keeps the file the person picks. True once the list can be read.
-  func requestAccess() -> Bool {
+  /// What the Open panel ended in. `failed` carries the text Settings shows, so a pick that did not work never fails silently.
+  enum Access {
+    case granted
+    case cancelled
+    case failed(String)
+  }
+
+  /// Opens a panel with the file already selected and keeps the file the person picks.
+  func requestAccess() -> Access {
     let panel = NSOpenPanel()
-    panel.directoryURL = URL(fileURLWithPath: Self.folder)
+    panel.directoryURL = URL(fileURLWithPath: Self.folder).appending(path: Self.fileName)
     panel.allowedContentTypes = [UTType.propertyList]
     panel.canChooseDirectories = false
     panel.allowsMultipleSelection = false
     panel.message = String(format: localized("Choose %@ and press Allow."), Self.fileName)
     panel.prompt = localized("Allow")
     NSApp.activate()
-    guard panel.runModal() == .OK, let url = panel.url, url.lastPathComponent == Self.fileName else { return apps() != nil }
-    keep(url)
-    return apps() != nil
+    guard panel.runModal() == .OK, let url = panel.url else { return apps() == nil ? .cancelled : .granted }
+    guard url.lastPathComponent == Self.fileName else { return .failed(String(format: localized("Choose the file named %@."), Self.fileName)) }
+    guard apps() != nil else { return .failed(localized("macOS did not let RoomyBar read that file.")) }
+    if let problem = keep(url) { return .failed(String(format: localized("RoomyBar could not save its access: %@"), problem)) }
+    return .granted
   }
 
   private func listData() -> Data? {
@@ -50,10 +59,16 @@ final class MenuBarSwitches {
     return value as? Data
   }
 
-  private func keep(_ url: URL) {
+  /// Keeps the picked file for the next launch. The error text, or nil once the bookmark is on disk.
+  private func keep(_ url: URL) -> String? {
     scoped?.stopAccessingSecurityScopedResource()
     scoped = url.startAccessingSecurityScopedResource() ? url : nil
-    Store.listBookmark = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+    do {
+      Store.listBookmark = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+      return nil
+    } catch {
+      return error.localizedDescription
+    }
   }
 
   private func resumeAccess() {
@@ -61,6 +76,6 @@ final class MenuBarSwitches {
     var stale = false
     guard let url = try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &stale)
     else { return }
-    if stale { keep(url) } else if url.startAccessingSecurityScopedResource() { scoped = url }
+    if stale { _ = keep(url) } else if url.startAccessingSecurityScopedResource() { scoped = url }
   }
 }

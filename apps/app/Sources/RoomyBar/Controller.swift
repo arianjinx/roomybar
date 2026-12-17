@@ -65,11 +65,23 @@ final class Controller {
     registerHotkey()
   }
 
+  /// The text of the last pick that failed, for Settings to show; nil after a pick that worked.
+  private(set) var listAccessError: String?
+
+  @discardableResult
   func requestListAccess() -> Bool {
     closePanel()
-    let granted = switches.requestAccess()
-    if granted { reconcile() }
-    return granted
+    switch switches.requestAccess() {
+    case .granted:
+      listAccessError = nil
+      reconcile()
+      return true
+    case .cancelled:
+      return false
+    case .failed(let message):
+      listAccessError = message
+      return false
+    }
   }
 
   /// The saved record goes to disk before any switch is flipped, then is corrected by what the list says afterwards.

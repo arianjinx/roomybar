@@ -88,7 +88,7 @@ final class Panel: NSObject {
   @objc private func allowAccessibility() { Reveal.requestAccessibility() }
 
   @objc private func allowList() {
-    if controller.requestListAccess() { showAfterAccess() }
+    if controller.requestListAccess() { showAfterAccess() } else if controller.listAccessError != nil { controller.openSettings() }
   }
 
   private func showAfterAccess() { controller.showPanel() }
