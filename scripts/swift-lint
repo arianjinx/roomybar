@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Holds the app's Swift to the maker's Swift rules, with no Swift toolchain, so it runs in the orb half of the gate.
-# Usage: scripts/swift-lint [file...]. With no files it checks every tracked Swift file under apps/app except
-# Signature.swift and Glyphs.swift, which are the same in each of the maker's apps and change only together.
+# Usage: scripts/swift-lint [file...]. With no files it checks every tracked Swift file under apps/app, Signature.swift
+# and Glyphs.swift included: they are the same in each of the maker's apps, so a fix to them lands in all at once.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -9,7 +9,7 @@ if [ $# -gt 0 ]; then
   files=("$@")
 else
   files=()
-  while IFS= read -r f; do files+=("$f"); done < <(git ls-files 'apps/app/*.swift' | grep -vE '/(Signature|Glyphs)\.swift$')
+  while IFS= read -r f; do files+=("$f"); done < <(git ls-files 'apps/app/*.swift')
 fi
 failures=0
 report() { printf 'swift-lint: %s\n' "$1" >&2; failures=$((failures + 1)); }
