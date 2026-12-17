@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs the tests of RoomyCore, the part of the app that imports only Foundation, anywhere a Swift toolchain
+# runs, Linux included. The app target needs AppKit, so this copies the core and its tests into a scratch package.
+# Usage: scripts/core-test [swift test args...]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+mkdir -p "$scratch/Sources" "$scratch/Tests/RoomyCoreTests" "$scratch/assets"
+cp -R apps/app/Sources/RoomyCore "$scratch/Sources/"
+cp -R apps/app/Sources/RoomyBar "$scratch/Sources/"
+cp apps/app/Tests/RoomyCoreTests/*.swift "$scratch/Tests/RoomyCoreTests/"
+cp -R apps/app/assets/Localizations "$scratch/assets/"
+sed -e '/executableTarget(/,/swiftSettings: approachableConcurrency + \[.defaultIsolation(MainActor.self)\]),/d' \
+  -e 's/platforms: \[.macOS("27.0")\],//' apps/app/Package.swift >"$scratch/Package.swift"
+swift test --package-path "$scratch" "$@" 2>&1
