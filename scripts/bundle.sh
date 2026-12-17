@@ -49,7 +49,12 @@ PLIST
 
 # Ad-hoc signature. Enough for this Mac; another Mac needs a Developer ID and notarization.
 # The hardened runtime stops another process from loading code into the app, such as through DYLD_INSERT_LIBRARIES.
-codesign --force --options runtime --sign - "$app"
+# A stable identity keeps privacy grants, such as Accessibility or Location, across rebuilds; an ad hoc
+# signature changes the code identity on every build. Developer ID comes first, as the release builds use it.
+ids=$(security find-identity -v -p codesigning 2>/dev/null || true)
+identity=$(awk '/Developer ID Application/ { print $2; exit }' <<<"$ids")
+[ -n "$identity" ] || identity=$(awk '/Apple Development/ { print $2; exit }' <<<"$ids")
+codesign --force --options runtime --timestamp=none --sign "${identity:--}" "$app"
 codesign --verify --strict "$app"
 signature=$(codesign --display --verbose "$app" 2>&1)
 grep -q '^CodeDirectory .*flags=.*runtime' <<<"$signature" \
