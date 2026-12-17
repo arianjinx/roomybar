@@ -45,9 +45,11 @@ public enum Arrangement {
     id != own && !id.hasPrefix("com.apple.")
   }
 
-  /// Hidden when the person chose it, or when its switch is already off in System Settings.
-  public static func section(of app: TrackedApp, in sections: Sections) -> Section {
-    sections.hidden.contains(app.id) || !app.isAllowed ? .hidden : .shown
+  /// The section an app is really in: Hidden only while its switch is off, whoever turned it off. A saved choice
+  /// whose switch is still on, such as a write the system ignored, shows as Shown, so the panel never lists an app
+  /// whose icon is still in the bar.
+  public static func section(of app: TrackedApp) -> Section {
+    app.isAllowed ? .shown : .hidden
   }
 
   /// Compares the saved choices with the list as it is now.

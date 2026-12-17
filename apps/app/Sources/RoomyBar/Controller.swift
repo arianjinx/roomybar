@@ -114,7 +114,7 @@ final class Controller {
   func hiddenApps() -> [HiddenApp]? {
     guard let apps = switches.apps() else { return nil }
     return apps
-      .filter { Arrangement.isEligible($0.id, own: own) && Arrangement.section(of: $0, in: sections) == .hidden }
+      .filter { Arrangement.isEligible($0.id, own: own) && Arrangement.section(of: $0) == .hidden }
       .compactMap { HiddenApp($0) }
       .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
   }
@@ -124,7 +124,7 @@ final class Controller {
     guard let apps = switches.apps() else { return [] }
     return apps
       .filter { Arrangement.isEligible($0.id, own: own) }
-      .map { ($0, Arrangement.section(of: $0, in: sections)) }
+      .map { ($0, Arrangement.section(of: $0)) }
       .filter { $0.1 == .hidden || !Reveal.running($0.0).isEmpty }
       .map { Entry(id: $0.0.id, name: AppInfo.name($0.0.id), section: $0.1) }
       .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }

@@ -133,6 +133,30 @@ private func encode(_ records: [GeneratedRecord]) throws -> (entries: [Any], dat
       }
     }
   }
+
+  /// A launch on a list mixing bundle and binary records, where the system ignores some writes: whatever the saved
+  /// choice says, an app shows as Hidden exactly when no record of it is left on to draw its icon.
+  @Test func `a chosen app shows as Hidden only when every record of it is off`() throws {
+    var rng = SplitMix64(state: SplitMix64.seed &+ 22)
+    for _ in 0..<Self.rounds {
+      let records = rng.records()
+      let ids = ["com.a", "com.b", "com.c"]
+      let sections = Sections(
+        hidden: Set(ids.filter { _ in Bool.random(using: &rng) }), switchedOff: Set(ids.filter { _ in Bool.random(using: &rng) }))
+      var data = try encode(records).data
+      let apps = try #require(ControlCenterList.apps(in: data, binaryOwner: owner))
+      let plan = Arrangement.reconcile(sections, apps: apps, own: own).plan
+      for (flip, allowed) in [(plan.turnOff, false), (plan.turnOn, true)] where Int.random(in: 0..<4, using: &rng) > 0 {
+        data = ControlCenterList.setting(flip, allowed: allowed, in: data, binaryOwner: owner) ?? data
+      }
+      let raw = try #require(try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [Any])
+      for app in try #require(ControlCenterList.apps(in: data, binaryOwner: owner)) {
+        let allOff = records.indices.filter { records[$0].owner == app.id }
+          .allSatisfy { (raw[$0 * 2 + 1] as? [String: Any])?["isAllowed"] as? Bool == false }
+        #expect((Arrangement.section(of: app) == .hidden) == allOff, "\(app.id) in \(records), \(sections)")
+      }
+    }
+  }
 }
 
 @Test func `setting an app with no record or a list that is not an array edits nothing`() throws {
