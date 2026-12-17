@@ -12,7 +12,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     self.controller = controller
     super.init()
     menu.delegate = self
-    item.button?.image = Glyph.box.image(18, label: "RoomyBar")
+    item.button?.image = Glyph.menuBarSections.menuBarImage(label: "RoomyBar")
     item.button?.target = self
     item.button?.action = #selector(clicked)
     item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
