@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+  import CoreGraphics
+#endif
 
 /// Where the drop-down panel hangs. Pure geometry in AppKit's screen coordinates, where y grows upwards.
 public enum PanelPlacement {
