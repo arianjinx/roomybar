@@ -10,7 +10,7 @@ It hides apps with the "Allow in the Menu Bar" switch in System Settings, so Foc
 
 ## Install
 
-RoomyBar is not released yet. Until the first release, build it from source.
+Download `RoomyBar-1.0.0.dmg` from [Releases](https://github.com/arianjinx/roomybar/releases), open it and drag RoomyBar to Applications. It is signed with a Developer ID and notarized. A Homebrew cask file, `roomybar.rb`, is attached to each release. To build it from source instead, see below.
 
 ## Use
 
