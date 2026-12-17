@@ -4,15 +4,15 @@ RoomyBar climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a nu
 
 | Rung | Name | Law | Score (higher is better unless noted) | Baseline | Frontier |
 |---|---|---|---|---|---|
-| R0 | Gate | All three | `scripts/verify.sh` passes: tests, a release build, and no secret, home path or agent in a commit | not measured | yes |
-| R1 | Rules | Never wrong | rules of the arrangement model held by a seeded property test in the `Properties` suite, of the 10 below | not measured | 10/10 |
-| R2 | Package | Never wrong | checks the packaged `dist/RoomyBar.app` passes: it builds, its signature verifies, bundle id `me.arianpradana.roomybar`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | not measured | 6/6 |
-| R3 | Start | Never slow | `--bench`: launch to the first run loop pass, in ms, lower is better; it passes under 100 ms | not measured | under 100 ms |
-| R4 | Floor | Never slow | `--bench`: physical footprint under 20 MB and idle CPU at 0%, which is at most 1 ms of CPU a second | not measured | 2/2 |
-| R5 | Beat | Never slow | `--bench` with `ORIGINAL_APP` set: footprint and idle CPU at or under the original's, side by side, interleaved runs on the same Mac | not measured | 2/2 |
+| R0 | Gate | All three | `scripts/verify.sh` passes: tests, a release build, and no secret, home path or agent in a commit | yes | yes |
+| R1 | Rules | Never wrong | rules of the arrangement model held by a seeded property test in the `Properties` suite, of the 10 below | 10/10 | 10/10 |
+| R2 | Package | Never wrong | checks the packaged `dist/RoomyBar.app` passes: it builds, its signature verifies, bundle id `me.arianpradana.roomybar`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | 6/6 | 6/6 |
+| R3 | Start | Never slow | `--bench`: launch to the first run loop pass, in ms, lower is better; it passes under 100 ms | 134 ms | under 100 ms |
+| R4 | Floor | Never slow | `--bench`: physical footprint under 20 MB and idle CPU at 0%, which is at most 1 ms of CPU a second | 12.2 MB, 0.099 ms/s (2/2) | 2/2 |
+| R5 | Beat | Never slow | `--bench` with `ORIGINAL_APP` set: footprint and idle CPU at or under the original's, side by side, interleaved runs on the same Mac | not recorded in the repo | 2/2 |
 | R6 | Taste | A person | the owner signs off on the panel, Settings and how hiding feels | manual | the owner's yes |
 
-Nothing is baselined yet: the first Mac run fills the Baseline column, once, and a baseline is never overwritten. The numbers to beat for R3 and R4 come from the family's floor, an empty AppKit status-item app, and from the maker's other menu bar apps. R5's original is chosen when the Mac run happens, from the organizers the owner has installed.
+The Baseline column came from the first Mac run, on 17 December 2026 at commit `b40edef` on an Apple M4 with macOS 27.2 (median of 5 runs, 20 s idle), and is never overwritten. R3 starts above its frontier: 134 ms against under 100 ms. The numbers to beat for R3 and R4 come from the family's floor, an empty AppKit status-item app, and from the maker's other menu bar apps. R5's original is chosen when the Mac run happens, from the organizers the owner has installed.
 
 Every rung serves one of three laws: the code is never wrong, never leaks, and is never slow. Framework, language, architecture and infrastructure are free choices made for those laws. Change any of them when it moves a rung and no law breaks.
 
