@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Measures the packaged RoomyBar, launched fresh for each run, and prints medians.
+# Usage: scripts/bench [runs] [idle seconds] [original executable]. Builds dist/RoomyBar.app first if missing.
+# The original is the app RoomyBar replaces, side by side on the same Mac, given as the path of its executable.
+# Quit any installed RoomyBar before a run; a second copy skews idle CPU.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+runs=${1:-5}; idle=${2:-20}; original=${3:-${ORIGINAL_APP:-}}
+mkdir -p .build
+swiftc -O scripts/bench.swift -o .build/bench
+[ -x dist/RoomyBar.app/Contents/MacOS/RoomyBar ] || scripts/bundle.sh >/dev/null
+if [ -n "$original" ]; then
+  .build/bench "$runs" "$idle" dist/RoomyBar.app/Contents/MacOS/RoomyBar "$original"
+else
+  .build/bench "$runs" "$idle" dist/RoomyBar.app/Contents/MacOS/RoomyBar
+fi

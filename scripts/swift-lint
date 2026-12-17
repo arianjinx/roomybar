@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Holds the app's Swift to the maker's Swift rules, with no Swift toolchain, so it runs in the orb half of the gate.
+# Usage: scripts/swift-lint [file...]. With no files it checks every tracked Swift file under apps/app except
+# Signature.swift and Glyphs.swift, which are the same in each of the maker's apps and change only together.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ $# -gt 0 ]; then
+  files=("$@")
+else
+  files=()
+  while IFS= read -r f; do files+=("$f"); done < <(git ls-files 'apps/app/*.swift' | grep -vE '/(Signature|Glyphs)\.swift$')
+fi
+failures=0
+report() { printf 'swift-lint: %s\n' "$1" >&2; failures=$((failures + 1)); }
+
+# Each rule: a message, then an extended regex matched against code with string literals and
+# backtick names blanked out, so text inside them never trips a rule.
+rules=(
+  "a // comment; name the thing instead, or write a /// doc on the declaration	(^|[^/])//([^/]|$)"
+  "a force unwrap, try! or as!; unwrap with guard, #require or a stated precondition	[]A-Za-z0-9_)>]!([^=]|$)"
+  "print(; the app logs nothing, and a test says what failed with #expect	(^|[^A-Za-z0-9_.])print\("
+  "Dispatch; use a Task on the main actor, as the Swift guide's concurrency steps say	(^|[^A-Za-z0-9_])Dispatch(Queue|WorkItem|Group|Semaphore)"
+  "Task.detached; it inherits no isolation or priority, so use Task { }	Task\.detached"
+  "an unchecked escape hatch; stop sharing the value or isolate it to an actor	@unchecked Sendable|nonisolated\(unsafe\)"
+  "XCTest; write Swift Testing tests	^import XCTest"
+  "a class that is not final; mark it final unless something subclasses it	^[[:space:]]*((private|fileprivate|public|package|internal)[[:space:]]+)?class[[:space:]]+[A-Z]"
+)
+
+for f in "${files[@]}"; do
+  code=$(sed -E -e 's/"([^"\\]|\\.)*"/""/g' -e 's/`[^`]*`/``/g' "$f")
+  [ "$(basename "$f")" = Package.swift ] && code=$(sed '1s|^// swift-tools-version:.*||' <<<"$code")
+  for rule in "${rules[@]}"; do
+    IFS=$'\t' read -r message pattern <<<"$rule"
+    while IFS=: read -r line _; do
+      [ -n "$line" ] && report "$f:$line: $message"
+    done < <(grep -nE -- "$pattern" <<<"$code" || true)
+  done
+  while read -r line length; do
+    report "$f:$line: a function body of $length lines; split it below 70"
+  done < <(awk '
+    { gsub(/"([^"\\]|\\.)*"/, ""); gsub(/`[^`]*`/, "") }
+    !open && /(^|[^A-Za-z0-9_])(func [A-Za-z_`]|init[?!]?\()/ { open = 1; start = NR; base = depth; entered = 0 }
+    {
+      opens = gsub(/\{/, "{")
+      depth += opens - gsub(/\}/, "}")
+      if (open && opens > 0) entered = 1
+      if (open && entered && depth == base) { if (NR - start + 1 > 70) print start, NR - start + 1; open = 0 }
+    }' "$f")
+done
+
+package=apps/app/Package.swift
+targets=$(grep -cE '\.(target|executableTarget|testTarget)\(' "$package")
+settings=$(grep -cE 'swiftSettings: approachableConcurrency' "$package" || true)
+[ "$targets" = "$settings" ] || report "$package: $targets targets but $settings use approachableConcurrency; every target turns it on"
+for feature in NonisolatedNonsendingByDefault InferIsolatedConformances; do
+  grep -q "enableUpcomingFeature(\"$feature\")" "$package" || report "$package: approachableConcurrency must enable $feature"
+done
+if grep -E '\.target\(name: "RoomyCore"' "$package" | grep -q defaultIsolation; then
+  report "$package: RoomyCore is a library and stays nonisolated; only the app target defaults to MainActor"
+fi
+
+[ "$failures" = 0 ] || { echo "swift-lint: $failures finding(s)" >&2; exit 1; }
+echo "swift-lint: clean (${#files[@]} files)"

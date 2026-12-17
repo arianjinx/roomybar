@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Every check RoomyBar has, in one run, with each step's time: the gate (tests and release build),
+# the property-test mutants and the package. Usage: scripts/check-all; about 1 to 2 minutes on a Mac.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+start=$SECONDS
+step() {
+  local t=$SECONDS
+  printf '== %s\n' "$1"
+  "${@:2}"
+  printf '   %s: %ds\n' "$1" $((SECONDS - t))
+}
+step gate scripts/verify.sh
+step mutants scripts/mutants
+step package scripts/bundle.sh
+echo "check-all: green in $((SECONDS - start))s"

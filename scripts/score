@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# The meter for GOAL.md. Prints one JSON object: each rung's score and its first failing case.
+# Usage: scripts/score [--no-gate] [--bench] [--all]
+#   --no-gate  skip scripts/verify.sh; R0 prints "skipped"
+#   --bench    also run scripts/bench for R3 to R5 (about 2 minutes at the defaults; SCORE_RUNS, SCORE_IDLE).
+#              ORIGINAL_APP=<executable> adds R5, the side by side with the app RoomyBar replaces.
+#   --all      list every failing case of R1 and R2 under "fails", not only first_fail
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+gate=1 bench=0 all=0
+for arg in "$@"; do
+  case $arg in
+    --no-gate) gate=0 ;;
+    --bench) bench=1 ;;
+    --all) all=1 ;;
+    *) echo "score: unknown flag $arg" >&2; exit 2 ;;
+  esac
+done
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+r0=skipped
+if [ $gate = 1 ]; then
+  if scripts/verify.sh >"$tmp/gate" 2>&1; then r0=yes; else r0=no; fi
+fi
+
+# R1: each rule of the arrangement model has a seeded property test in the Properties suite that passes.
+rules=(
+  "only hidden apps that are on get turned off"
+  "only apps RoomyBar turned off or the person shows get turned on"
+  "system apps and RoomyBar itself are never touched"
+  "a second pass has nothing left to do"
+  "a crash never strands an icon"
+  "quitting turns back on every switch RoomyBar turned off and nothing else"
+  "a quit then a launch hides every hidden app again"
+  "a switch the person turned back on wins over the hidden choice"
+  "every switch turned off is recorded before it is flipped"
+  "a switch the system left on is not recorded as turned off"
+)
+swift test --package-path apps/app --filter Properties >"$tmp/r1" 2>&1 || true
+r1_pass=0 r1_fails=()
+for rule in "${rules[@]}"; do
+  if grep -qF "✔ Test \"$rule\" passed" "$tmp/r1"; then
+    r1_pass=$((r1_pass + 1))
+  else
+    r1_fails+=("no passing property test named \"$rule\"")
+  fi
+done
+
+# R2: the packaged app is what the menubar standard says it is.
+r2_fails=()
+check() { "${@:2}" >/dev/null 2>&1 || r2_fails+=("$1"); }
+app=dist/RoomyBar.app plist=dist/RoomyBar.app/Contents/Info.plist
+plist_get() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null; }
+check "scripts/bundle.sh fails" scripts/bundle.sh
+check "codesign --verify --strict fails on $app" codesign --verify --strict "$app"
+check "bundle id is not me.arianpradana.roomybar" test "$(plist_get CFBundleIdentifier)" = me.arianpradana.roomybar
+check "LSUIElement is not true, so a Dock icon shows" test "$(plist_get LSUIElement)" = true
+version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
+check "CFBundleShortVersionString is not package.json's $version" test "$(plist_get CFBundleShortVersionString)" = "$version"
+minimum=$(sed -n 's/.*\.macOS("\([0-9.]*\)").*/\1/p' apps/app/Package.swift)
+check "LSMinimumSystemVersion is not the $minimum that apps/app/Package.swift targets" test "$(plist_get LSMinimumSystemVersion)" = "$minimum"
+r2_total=6 r2_pass=$((6 - ${#r2_fails[@]}))
+
+r3=null r4=null r5=null
+if [ $bench = 1 ]; then
+  scripts/bench "${SCORE_RUNS:-5}" "${SCORE_IDLE:-20}" >"$tmp/bench" 2>&1
+  metric() { awk -v app="$1" -v key="$2" '$1 == app { found = 1; next } found && NF { for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] == key) { print kv[2]; exit } } }' "$tmp/bench"; }
+  launch=$(metric RoomyBar launch_ms) footprint=$(metric RoomyBar footprint_mb) cpu=$(metric RoomyBar idle_cpu_ms_per_s)
+  lt() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a < b) }'; }
+  le() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a <= b) }'; }
+
+  r3=$(jq -cn --arg ms "$launch" '{name: "Start", score: ($ms | tonumber), unit: "ms to the first run loop pass, lower is better", frontier: 100,
+    first_fail: (if ($ms | tonumber) < 100 then null else "launch took \($ms) ms, the bar is under 100 ms" end)}')
+
+  r4_pass=0 r4_fail=""
+  if lt "$footprint" 20; then r4_pass=$((r4_pass + 1)); else r4_fail="footprint is $footprint MB, the floor is under 20 MB"; fi
+  if le "$cpu" 1; then r4_pass=$((r4_pass + 1)); else r4_fail=${r4_fail:-"idle CPU is $cpu ms per second, the floor is 0% (at most 1 ms per second)"}; fi
+  r4=$(jq -cn --argjson p $r4_pass --arg f "$r4_fail" --arg mb "$footprint" --arg cpu "$cpu" \
+    '{name: "Floor", score: "\($p)/2", pass: $p, total: 2, footprint_mb: ($mb | tonumber), idle_cpu_ms_per_s: ($cpu | tonumber), first_fail: (if $f == "" then null else $f end)}')
+
+  if [ -n "${ORIGINAL_APP:-}" ]; then
+    o_footprint=$(metric Original footprint_mb) o_cpu=$(metric Original idle_cpu_ms_per_s)
+    r5_pass=0 r5_fail=""
+    if le "$footprint" "$o_footprint"; then r5_pass=$((r5_pass + 1)); else r5_fail="footprint $footprint MB, the original uses $o_footprint MB"; fi
+    if le "$cpu" "$o_cpu"; then r5_pass=$((r5_pass + 1)); else r5_fail=${r5_fail:-"idle CPU $cpu ms per second, the original uses $o_cpu"}; fi
+    r5=$(jq -cn --argjson p $r5_pass --arg f "$r5_fail" --arg of "$o_footprint" --arg oc "$o_cpu" \
+      '{name: "Beat", score: "\($p)/2", pass: $p, total: 2, original_footprint_mb: ($of | tonumber), original_idle_cpu_ms_per_s: ($oc | tonumber), first_fail: (if $f == "" then null else $f end)}')
+  fi
+fi
+
+list() { if [ $# = 0 ]; then echo '[]'; else printf '%s\n' "$@" | jq -R . | jq -sc .; fi; }
+r1_list=$(list ${r1_fails[@]+"${r1_fails[@]}"}) r2_list=$(list ${r2_fails[@]+"${r2_fails[@]}"})
+jq -cn \
+  --arg commit "$(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo +dirty)" \
+  --arg machine "$(uname -s) $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores" \
+  --arg r0 "$r0" --argjson r1p $r1_pass --argjson r1t ${#rules[@]} --argjson r1f "$r1_list" \
+  --argjson r2p $r2_pass --argjson r2t $r2_total --argjson r2f "$r2_list" --argjson all $all \
+  --argjson r3 "$r3" --argjson r4 "$r4" --argjson r5 "$r5" '
+  def rung(name; p; t; f): {name: name, score: "\(p)/\(t)", pass: p, total: t, first_fail: (f[0] // null)} + (if $all == 1 then {fails: f} else {} end);
+  {commit: $commit, machine: $machine, R0: {name: "Gate", score: $r0}, R1: rung("Rules"; $r1p; $r1t; $r1f), R2: rung("Package"; $r2p; $r2t; $r2f),
+   R3: ($r3 // {name: "Start", score: "not measured", first_fail: "run scripts/score --bench"}),
+   R4: ($r4 // {name: "Floor", score: "not measured", first_fail: "run scripts/score --bench"}),
+   R5: ($r5 // {name: "Beat", score: "not measured", first_fail: "run scripts/score --bench with ORIGINAL_APP set to the original app'"'"'s executable"}),
+   R6: {name: "Taste", score: "manual", first_fail: "the owner has not signed off"}}'

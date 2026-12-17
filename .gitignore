@@ -1,0 +1,17 @@
+node_modules/
+.build/
+.swiftpm/
+dist/
+.env
+.env.*
+!.env.example
+.dev.vars
+.DS_Store
+.claude/settings.local.json
+.claude/worktrees/
+.amp/in/
+.amp/portals/
+/decisions.tsv
+/decision.tsv
+/todo.md
+/.audit/

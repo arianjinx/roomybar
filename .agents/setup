@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Safe to run twice: it turns on the hooks and installs the pinned Bun, gitleaks and osv-scanner on any machine.
+# RoomyBar is an AppKit app: swift test, the build and scripts/score need a Mac with Swift 6.2 and jq.
+git config core.hooksPath .githooks
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+
+bun_version=$(sed -n 's/.*"packageManager": "bun@\([^"]*\)".*/\1/p' package.json)
+if [ "$(bun --version 2>/dev/null || true)" != "$bun_version" ]; then
+  # Pinned here, not read from the release, so a swapped release fails. The sums come from Bun's
+  # SHASUMS256.txt.asc, checked against its release key F3DCC08A8572C0749B3E18888EAB4D40A7B22B59.
+  [ "$bun_version" = 1.4.5 ] || { echo "setup: pin the sums for bun $bun_version below first" >&2 && exit 1; }
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) target=darwin-aarch64 sum=b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10 ;;
+    Linux-x86_64) target=linux-x64 sum=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb ;;
+    Linux-aarch64) target=linux-aarch64 sum=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84 ;;
+    *) echo "setup: no Bun build for $(uname -sm)" >&2 && exit 1 ;;
+  esac
+  curl -fsSL -o "$tmp/bun-$target.zip" "https://github.com/oven-sh/bun/releases/download/bun-v$bun_version/bun-$target.zip"
+  echo "$sum  $tmp/bun-$target.zip" | sha256 -c --quiet -
+  unzip -qo "$tmp/bun-$target.zip" -d "$tmp"
+  mkdir -p "$HOME/.bun/bin"
+  install -m 755 "$tmp/bun-$target/bun" "$HOME/.bun/bin/bun"
+  command -v bun >/dev/null || echo "setup: Bun is in ~/.bun/bin; put that folder on PATH" >&2
+fi
+
+if ! command -v gitleaks >/dev/null; then
+  if [ "$(uname)" = Darwin ]; then
+    command -v brew >/dev/null || { echo "setup: install gitleaks (https://github.com/gitleaks/gitleaks)" >&2 && exit 1; }
+    brew install gitleaks
+  else
+    version=8.30.1
+    case $(uname -m) in
+      x86_64) arch=x64 sum=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;;
+      aarch64 | arm64) arch=arm64 sum=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080 ;;
+      *) echo "setup: no pinned gitleaks for $(uname -m)" >&2 && exit 1 ;;
+    esac
+    curl -fsSL -o "$tmp/gitleaks.tar.gz" \
+      "https://github.com/gitleaks/gitleaks/releases/download/v$version/gitleaks_${version}_linux_$arch.tar.gz"
+    echo "$sum  $tmp/gitleaks.tar.gz" | sha256 -c --quiet -
+    mkdir -p "$HOME/.local/bin"
+    tar -xzf "$tmp/gitleaks.tar.gz" -C "$HOME/.local/bin" gitleaks
+    command -v gitleaks >/dev/null || echo "setup: gitleaks is in ~/.local/bin; put that folder on PATH" >&2
+  fi
+fi
+
+osv_version=2.7.1
+if ! osv-scanner --version 2>/dev/null | grep -x "osv-scanner version: $osv_version" >/dev/null; then
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) target=darwin_arm64 sum=b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3 ;;
+    Darwin-x86_64) target=darwin_amd64 sum=b8420d5485ba792626315f1bf9a5a2046e971d38eea75bf9090c38852dbc3b1b ;;
+    Linux-x86_64) target=linux_amd64 sum=fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8 ;;
+    Linux-aarch64) target=linux_arm64 sum=983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81 ;;
+    *) echo "setup: no pinned osv-scanner for $(uname -sm)" >&2 && exit 1 ;;
+  esac
+  curl -fsSL -o "$tmp/osv-scanner" \
+    "https://github.com/google/osv-scanner/releases/download/v$osv_version/osv-scanner_$target"
+  echo "$sum  $tmp/osv-scanner" | sha256 -c --quiet -
+  mkdir -p "$HOME/.local/bin"
+  install -m 755 "$tmp/osv-scanner" "$HOME/.local/bin/osv-scanner"
+  command -v osv-scanner >/dev/null || echo "setup: osv-scanner is in ~/.local/bin; put that folder on PATH" >&2
+fi
+
+PATH="$HOME/.bun/bin:$PATH" bun install --frozen-lockfile
+
+if [ "$(uname)" != Darwin ]; then
+  echo "setup: the app half needs a Mac; here run VERIFY_SKIP_APP=1 scripts/verify.sh" >&2
+  exit 0
+fi
+for tool in git swift jq; do
+  command -v "$tool" >/dev/null || { echo "setup: $tool is missing" >&2 && exit 1; }
+done
+echo "setup: ready"

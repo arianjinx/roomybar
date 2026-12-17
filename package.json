@@ -1,0 +1,30 @@
+{
+  "name": "roomybar",
+  "version": "0.1.0",
+  "author": "arianjinx (https://arianpradana.me)",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "start": "bun run --cwd apps/app start",
+    "test": "bun --filter '*' test",
+    "check": "scripts/verify.sh",
+    "bench": "scripts/bench",
+    "bundle": "scripts/bundle.sh",
+    "install:app": "scripts/bundle.sh --install",
+    "score": "scripts/score",
+    "check:all": "scripts/check-all",
+    "release": "scripts/release.sh"
+  },
+  "trustedDependencies": [],
+  "description": "macOS menu bar organizer: hide apps in a drop-down panel with Apple's own switch. One native Swift binary.",
+  "license": "MIT",
+  "cask": {
+    "desc": "Menu bar organizer that hides apps in a drop-down panel",
+    "zap": []
+  }
+}
