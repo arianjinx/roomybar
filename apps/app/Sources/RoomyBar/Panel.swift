@@ -153,17 +153,10 @@ final class Panel: NSObject {
     return label
   }
 
-  /// Hangs the panel under the icon, or at the top right of the main screen before AppKit has placed the icon.
+  /// Hangs the panel under the icon, below the menu bar and the notch, by `PanelPlacement`.
   private func position(below anchor: NSRect?) {
-    let placed = anchor.flatMap { $0.origin == .zero ? nil : $0 }
-    let screens = NSScreen.screens
-    let screen = placed.flatMap { rect in screens.first { $0.frame.contains(NSPoint(x: rect.midX, y: rect.midY)) } }
-      ?? NSScreen.main ?? screens.first
-    guard let visible = screen?.visibleFrame else { return }
-    let size = window.frame.size
-    let midX = placed?.midX ?? visible.maxX - size.width / 2 - 12
-    let x = min(max(midX - size.width / 2, visible.minX + 8), visible.maxX - size.width - 8)
-    let top = min(visible.maxY, placed?.minY ?? visible.maxY) - 4
-    window.setFrameOrigin(NSPoint(x: x, y: top - size.height))
+    let screens = NSScreen.screens.map { PanelPlacement.Screen(frame: $0.frame, visible: $0.visibleFrame) }
+    guard let origin = PanelPlacement.origin(of: window.frame.size, under: anchor, screens: screens) else { return }
+    window.setFrameOrigin(origin)
   }
 }
