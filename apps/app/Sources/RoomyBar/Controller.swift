@@ -23,6 +23,8 @@ final class Controller {
   private var pending: Task<Void, Never>?
   /// Apps the person chose to relaunch, so their icons move: each opens again once it quits.
   private var relaunching: Set<String> = []
+  /// Watches the running apps for a quit. NSWorkspace posts no did-terminate for a menu bar app, which has no Dock icon.
+  private var quits: NSKeyValueObservation?
   private lazy var panel = Panel(controller: self)
   private lazy var settings = SettingsWindow(controller: self)
   private lazy var hotkeys = Hotkeys { [unowned self] in togglePanel() }
@@ -39,12 +41,9 @@ final class Controller {
     ) { [unowned self] _ in
       MainActor.assumeIsolated { appLaunched() }
     }
-    NSWorkspace.shared.notificationCenter.addObserver(
-      forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
-    ) { [unowned self] note in
-      let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-      let (id, url) = (app?.bundleIdentifier, app?.bundleURL)
-      MainActor.assumeIsolated { appQuit(id, at: url) }
+    quits = NSWorkspace.shared.observe(\.runningApplications) { [unowned self] _, change in
+      guard change.kind == .removal else { return }
+      MainActor.assumeIsolated { appsQuit() }
     }
     writeWaitingPlaces()
     Store.signalReady()
@@ -194,15 +193,17 @@ final class Controller {
     }
   }
 
-  private func appQuit(_ id: String?, at url: URL?) {
-    guard let id, let places = Store.waitingPlaces[id] else { return }
-    MenuBarPlaces.write(places, in: id)
-    Store.waitingPlaces[id] = nil
-    guard relaunching.remove(id) != nil, let url else { return }
-    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
+  /// A quit app may already have lost its bundle id, so this looks at what still runs instead of at the app that quit.
+  private func appsQuit() {
+    writeWaitingPlaces()
+    for id in relaunching where NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty {
+      relaunching.remove(id)
+      guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { continue }
+      NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
+    }
   }
 
-  /// Places left waiting by an app that quit while RoomyBar was not running.
+  /// Writes the waiting places of every app that is not running: at launch, and after any app quits.
   private func writeWaitingPlaces() {
     for (id, places) in Store.waitingPlaces where NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty {
       MenuBarPlaces.write(places, in: id)
