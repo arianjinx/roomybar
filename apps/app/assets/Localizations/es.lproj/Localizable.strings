@@ -6,9 +6,11 @@
 "Allowed" = "Permitido";
 "Allow…" = "Permitir…";
 "Another app already uses this shortcut. Pick another." = "Otra app ya usa este atajo. Elige otro.";
+"Apply Order" = "Aplicar orden";
 "Apps" = "Apps";
 "Apps use this shortcut for %@. Pick another." = "Las apps usan este atajo para %@. Elige otro.";
 "Arrange…" = "Organizar…";
+"At Next Launch" = "En el próximo inicio";
 "Bold" = "Negrita";
 "Cancel" = "Cancelar";
 "Choose %@ and press Allow." = "Elige %@ y pulsa Permitir.";
@@ -28,8 +30,12 @@
 "Hide" = "Ocultar";
 "Hide Others" = "Ocultar otros";
 "Italic" = "Cursiva";
+"macOS moves an icon only when its app opens. Relaunch quits and reopens %@. Otherwise each icon moves the next time its app opens." = "macOS mueve un icono solo cuando su app se abre. Reiniciar cierra y vuelve a abrir %@. Si no, cada icono se mueve la próxima vez que se abra su app.";
 "Menu bar list:" = "Lista de la barra de menús:";
 "Minimize" = "Minimizar";
+"Move Down" = "Bajar";
+"Move the icons now?" = "¿Mover los iconos ahora?";
+"Move Up" = "Subir";
 "New" = "Nuevo";
 "New Tab" = "Nueva pestaña";
 "No apps with a menu bar icon are running." = "No hay ninguna app con icono en la barra de menús en ejecución.";
@@ -41,6 +47,7 @@
 "Quit" = "Salir";
 "Record Shortcut" = "Grabar atajo";
 "Redo" = "Rehacer";
+"Relaunch" = "Reiniciar";
 "Reset" = "Restablecer";
 "Reset RoomyBar to its defaults?" = "¿Restablecer RoomyBar a sus valores predeterminados?";
 "Reset to Defaults…" = "Restablecer valores por omisión…";
@@ -55,6 +62,7 @@
 "Show Hidden Apps" = "Mostrar apps ocultas";
 "Show hidden apps:" = "Mostrar apps ocultas:";
 "Shown" = "Visible";
+"Shown apps are listed left to right, as in the menu bar. An app's icon moves when it opens again." = "Las apps mostradas aparecen de izquierda a derecha, como en la barra de menús. El icono de una app se mueve cuando vuelve a abrirse.";
 "Type Shortcut…" = "Pulsa el atajo…";
 "Underline" = "Subrayado";
 "Undo" = "Deshacer";

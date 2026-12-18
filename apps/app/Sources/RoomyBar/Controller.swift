@@ -3,9 +3,14 @@ import RoomyCore
 
 /// An app the person can put in a section: one row of Settings.
 struct Entry {
-  let id: String
+  let app: TrackedApp
   let name: String
   let section: Section
+  /// The app's status items left to right; empty while it is Hidden or has no place RoomyBar can move.
+  let items: [MenuBarPlaces.Item]
+
+  var id: String { app.id }
+  var isMovable: Bool { section == .shown && !items.isEmpty }
 }
 
 /// Owns the saved Shown and Hidden choices and brings Control Center's switches in line with them.
@@ -16,6 +21,8 @@ final class Controller {
   private(set) var sections = Store.sections
   private var statusMenu: StatusMenu?
   private var pending: Task<Void, Never>?
+  /// Apps the person chose to relaunch, so their icons move: each opens again once it quits.
+  private var relaunching: Set<String> = []
   private lazy var panel = Panel(controller: self)
   private lazy var settings = SettingsWindow(controller: self)
   private lazy var hotkeys = Hotkeys { [unowned self] in togglePanel() }
@@ -32,6 +39,14 @@ final class Controller {
     ) { [unowned self] _ in
       MainActor.assumeIsolated { appLaunched() }
     }
+    NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+    ) { [unowned self] note in
+      let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+      let (id, url) = (app?.bundleIdentifier, app?.bundleURL)
+      MainActor.assumeIsolated { appQuit(id, at: url) }
+    }
+    writeWaitingPlaces()
     Store.signalReady()
   }
 
@@ -119,15 +134,75 @@ final class Controller {
       .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
   }
 
-  /// The apps Settings lists: the running ones and the ones already hidden.
+  /// The apps Settings lists: the running ones and the ones already hidden. Shown apps come first, left to right as
+  /// the menu bar shows them, with the ones RoomyBar cannot move last; then the hidden ones by name.
   func arrangeable() -> [Entry] {
     guard let apps = switches.apps() else { return [] }
-    return apps
+    let waiting = Store.waitingPlaces
+    let entries = apps
       .filter { Arrangement.isEligible($0.id, own: own) }
       .map { ($0, Arrangement.section(of: $0)) }
       .filter { $0.1 == .hidden || !Reveal.running($0.0).isEmpty }
-      .map { Entry(id: $0.0.id, name: AppInfo.name($0.0.id), section: $0.1) }
+      .map { app, section in
+        Entry(
+          app: app, name: AppInfo.name(app.id), section: section,
+          items: section == .shown ? MenuBarPlaces.items(of: app, waiting: waiting) : [])
+      }
       .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    let left = { (entry: Entry) in entry.items.isEmpty ? -Double.infinity : entry.items.first?.position ?? -1 }
+    return entries.filter { $0.section == .shown }.sorted { left($0) > left($1) } + entries.filter { $0.section == .hidden }
+  }
+
+  /// Saves the places that put the movable apps of `order` left to right in that order. An app that is not running
+  /// gets its places now. A running app would put its icon back where it was, so its places wait until it quits.
+  /// Returns the bundle ids of the running apps whose places wait.
+  func arrange(_ order: [Entry]) -> [String] {
+    let movable = order.filter(\.isMovable)
+    let wanted = movable.flatMap { entry -> [MenuBarItem] in
+      let width = MenuBarPlaces.width(of: entry.app)
+      return entry.items.map { MenuBarItem(id: $0.id, width: width, position: $0.position) }
+    }
+    let byID = Dictionary(movable.flatMap(\.items).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    var byDomain: [String: [String: Double]] = [:]
+    for (id, place) in MenuBarOrder.positions(wanted) {
+      guard let item = byID[id] else { continue }
+      byDomain[item.domain, default: [:]][item.key] = place
+    }
+    var waiting = Store.waitingPlaces
+    for (domain, places) in byDomain {
+      if NSRunningApplication.runningApplications(withBundleIdentifier: domain).isEmpty {
+        MenuBarPlaces.write(places, in: domain)
+      } else {
+        waiting[domain, default: [:]].merge(places) { _, new in new }
+      }
+    }
+    Store.waitingPlaces = waiting
+    return byDomain.keys.filter { waiting[$0] != nil }.sorted()
+  }
+
+  /// Quits each app so its waiting places are written, then opens it again. Only the person's click on Relaunch
+  /// calls this; an app that refuses to quit keeps its places waiting.
+  func relaunch(_ ids: [String]) {
+    relaunching.formUnion(ids)
+    for id in ids {
+      for app in NSRunningApplication.runningApplications(withBundleIdentifier: id) { app.terminate() }
+    }
+  }
+
+  private func appQuit(_ id: String?, at url: URL?) {
+    guard let id, let places = Store.waitingPlaces[id] else { return }
+    MenuBarPlaces.write(places, in: id)
+    Store.waitingPlaces[id] = nil
+    guard relaunching.remove(id) != nil, let url else { return }
+    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
+  }
+
+  /// Places left waiting by an app that quit while RoomyBar was not running.
+  private func writeWaitingPlaces() {
+    for (id, places) in Store.waitingPlaces where NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty {
+      MenuBarPlaces.write(places, in: id)
+      Store.waitingPlaces[id] = nil
+    }
   }
 
 

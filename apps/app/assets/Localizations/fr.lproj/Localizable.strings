@@ -6,9 +6,11 @@
 "Allowed" = "Autorisé";
 "Allow…" = "Autoriser…";
 "Another app already uses this shortcut. Pick another." = "Une autre app utilise déjà ce raccourci. Choisissez-en un autre.";
+"Apply Order" = "Appliquer l’ordre";
 "Apps" = "Apps";
 "Apps use this shortcut for %@. Pick another." = "Les apps utilisent ce raccourci pour « %@ ». Choisissez-en un autre.";
 "Arrange…" = "Organiser…";
+"At Next Launch" = "Au prochain lancement";
 "Bold" = "Gras";
 "Cancel" = "Annuler";
 "Choose %@ and press Allow." = "Choisissez %@ et cliquez sur Autoriser.";
@@ -28,8 +30,12 @@
 "Hide" = "Masquer";
 "Hide Others" = "Masquer les autres";
 "Italic" = "Italique";
+"macOS moves an icon only when its app opens. Relaunch quits and reopens %@. Otherwise each icon moves the next time its app opens." = "macOS ne déplace une icône qu’à l’ouverture de son app. Relancer quitte puis rouvre %@. Sinon, chaque icône se déplace à la prochaine ouverture de son app.";
 "Menu bar list:" = "Liste de la barre des menus :";
 "Minimize" = "Placer dans le Dock";
+"Move Down" = "Descendre";
+"Move the icons now?" = "Déplacer les icônes maintenant ?";
+"Move Up" = "Monter";
 "New" = "Nouveau";
 "New Tab" = "Nouvel onglet";
 "No apps with a menu bar icon are running." = "Aucune app avec une icône dans la barre des menus n’est ouverte.";
@@ -41,6 +47,7 @@
 "Quit" = "Quitter";
 "Record Shortcut" = "Enregistrer un raccourci";
 "Redo" = "Rétablir";
+"Relaunch" = "Relancer";
 "Reset" = "Réinitialiser";
 "Reset RoomyBar to its defaults?" = "Réinitialiser RoomyBar à ses valeurs par défaut ?";
 "Reset to Defaults…" = "Rétablir les réglages par défaut…";
@@ -55,6 +62,7 @@
 "Show Hidden Apps" = "Afficher les apps masquées";
 "Show hidden apps:" = "Afficher les apps masquées :";
 "Shown" = "Visible";
+"Shown apps are listed left to right, as in the menu bar. An app's icon moves when it opens again." = "Les apps affichées sont listées de gauche à droite, comme dans la barre des menus. L’icône d’une app se déplace quand elle s’ouvre à nouveau.";
 "Type Shortcut…" = "Tapez le raccourci…";
 "Underline" = "Souligné";
 "Undo" = "Annuler";

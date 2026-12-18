@@ -37,12 +37,24 @@ enum Reveal {
     _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
   }
 
-  private static func firstItem(of pid: pid_t) -> AXUIElement? {
+  /// The widths of a process's menu bar items, empty without Accessibility.
+  static func itemWidths(of pid: pid_t) -> [Double] {
+    guard AXIsProcessTrusted() else { return [] }
+    return items(of: pid).compactMap { item in
+      guard let value = attribute("AXSize", of: item), CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+      var size = CGSize.zero
+      return AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cgSize, &size) ? Double(size.width) : nil
+    }
+  }
+
+  private static func firstItem(of pid: pid_t) -> AXUIElement? { items(of: pid).first }
+
+  private static func items(of pid: pid_t) -> [AXUIElement] {
     let application = AXUIElementCreateApplication(pid)
     _ = AXUIElementSetMessagingTimeout(application, 1)
-    guard let value = attribute("AXExtrasMenuBar", of: application), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    guard let value = attribute("AXExtrasMenuBar", of: application), CFGetTypeID(value) == AXUIElementGetTypeID() else { return [] }
     let bar = unsafeBitCast(value, to: AXUIElement.self)
-    return (attribute("AXChildren", of: bar) as? [AXUIElement])?.first
+    return attribute("AXChildren", of: bar) as? [AXUIElement] ?? []
   }
 
   private static func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {

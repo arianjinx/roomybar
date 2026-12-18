@@ -6,9 +6,11 @@
 "Allowed" = "許可済み";
 "Allow…" = "許可…";
 "Another app already uses this shortcut. Pick another." = "このショートカットは別のアプリが使用しています。別のものを選んでください。";
+"Apply Order" = "順序を適用";
 "Apps" = "アプリ";
 "Apps use this shortcut for %@. Pick another." = "このショートカットはアプリで「%@」に使われています。別のものを選んでください。";
 "Arrange…" = "整理…";
+"At Next Launch" = "次回の起動時";
 "Bold" = "ボールド";
 "Cancel" = "キャンセル";
 "Choose %@ and press Allow." = "%@を選択して「許可」を押してください。";
@@ -28,8 +30,12 @@
 "Hide" = "非表示";
 "Hide Others" = "ほかを非表示";
 "Italic" = "イタリック";
+"macOS moves an icon only when its app opens. Relaunch quits and reopens %@. Otherwise each icon moves the next time its app opens." = "macOS はアプリが開くときにだけアイコンを移動します。「再起動」は %@ を終了してから再び開きます。それ以外の場合、各アイコンはアプリを次に開いたときに移動します。";
 "Menu bar list:" = "メニューバーリスト：";
 "Minimize" = "しまう";
+"Move Down" = "下へ移動";
+"Move the icons now?" = "今すぐアイコンを移動しますか？";
+"Move Up" = "上へ移動";
 "New" = "新規";
 "New Tab" = "新規タブ";
 "No apps with a menu bar icon are running." = "メニューバーアイコンのあるアプリは実行されていません。";
@@ -41,6 +47,7 @@
 "Quit" = "終了";
 "Record Shortcut" = "ショートカットを記録";
 "Redo" = "やり直す";
+"Relaunch" = "再起動";
 "Reset" = "リセット";
 "Reset RoomyBar to its defaults?" = "RoomyBarを初期設定に戻しますか？";
 "Reset to Defaults…" = "デフォルトに戻す…";
@@ -55,6 +62,7 @@
 "Show Hidden Apps" = "非表示のアプリを表示";
 "Show hidden apps:" = "非表示のアプリを表示：";
 "Shown" = "表示";
+"Shown apps are listed left to right, as in the menu bar. An app's icon moves when it opens again." = "表示中のアプリはメニューバーと同じく左から右の順に並びます。アプリのアイコンは次に開いたときに移動します。";
 "Type Shortcut…" = "ショートカットを入力…";
 "Underline" = "アンダーライン";
 "Undo" = "取り消す";

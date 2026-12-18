@@ -6,9 +6,11 @@
 "Allowed" = "Erlaubt";
 "Allow…" = "Erlauben …";
 "Another app already uses this shortcut. Pick another." = "Eine andere App verwendet diesen Kurzbefehl bereits. Wähle einen anderen.";
+"Apply Order" = "Reihenfolge anwenden";
 "Apps" = "Apps";
 "Apps use this shortcut for %@. Pick another." = "Apps verwenden diesen Kurzbefehl für „%@“. Wähle einen anderen.";
 "Arrange…" = "Anordnen …";
+"At Next Launch" = "Beim nächsten Start";
 "Bold" = "Fett";
 "Cancel" = "Abbrechen";
 "Choose %@ and press Allow." = "Wähle %@ und klicke auf Erlauben.";
@@ -28,8 +30,12 @@
 "Hide" = "Ausblenden";
 "Hide Others" = "Andere ausblenden";
 "Italic" = "Kursiv";
+"macOS moves an icon only when its app opens. Relaunch quits and reopens %@. Otherwise each icon moves the next time its app opens." = "macOS verschiebt ein Symbol nur, wenn seine App startet. „Neu starten“ beendet und öffnet %@ erneut. Sonst wandert jedes Symbol beim nächsten Start seiner App.";
 "Menu bar list:" = "Menüleistenliste:";
 "Minimize" = "Im Dock ablegen";
+"Move Down" = "Nach unten";
+"Move the icons now?" = "Symbole jetzt verschieben?";
+"Move Up" = "Nach oben";
 "New" = "Neu";
 "New Tab" = "Neuer Tab";
 "No apps with a menu bar icon are running." = "Es läuft keine App mit einem Menüleistensymbol.";
@@ -41,6 +47,7 @@
 "Quit" = "Beenden";
 "Record Shortcut" = "Kurzbefehl aufnehmen";
 "Redo" = "Wiederholen";
+"Relaunch" = "Neu starten";
 "Reset" = "Zurücksetzen";
 "Reset RoomyBar to its defaults?" = "RoomyBar auf die Standardwerte zurücksetzen?";
 "Reset to Defaults…" = "Auf Standardwerte zurücksetzen …";
@@ -55,6 +62,7 @@
 "Show Hidden Apps" = "Ausgeblendete Apps zeigen";
 "Show hidden apps:" = "Ausgeblendete Apps zeigen:";
 "Shown" = "Sichtbar";
+"Shown apps are listed left to right, as in the menu bar. An app's icon moves when it opens again." = "Angezeigte Apps stehen von links nach rechts, wie in der Menüleiste. Das Symbol einer App wandert, wenn sie wieder geöffnet wird.";
 "Type Shortcut…" = "Kurzbefehl drücken …";
 "Underline" = "Unterstrichen";
 "Undo" = "Widerrufen";

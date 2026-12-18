@@ -25,6 +25,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private let apps = NSGridView()
   private let recorder = NSButton()
   private let clearButton = NSButton()
+  private let applyButton = NSButton()
   private let warning = NSTextField(wrappingLabelWithString: "")
   private var entries: [Entry] = []
   private var recording: Any?
@@ -53,7 +54,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   func windowDidResignKey(_ notification: Notification) { stopRecording() }
 
-  func windowDidBecomeKey(_ notification: Notification) { refresh() }
+  /// A new order waiting for Apply Order survives a trip to another window.
+  func windowDidBecomeKey(_ notification: Notification) {
+    guard !applyButton.isEnabled else { return }
+    refresh()
+  }
 
   private func buildContent() -> NSView {
     status.rowSpacing = 6
@@ -74,12 +79,18 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     warning.textColor = .systemOrange
     warning.isHidden = true
     warning.preferredMaxLayoutWidth = Self.width - 48
+    applyButton.title = localized("Apply Order")
+    applyButton.bezelStyle = .push
+    applyButton.target = self
+    applyButton.action = #selector(applyOrder)
+    applyButton.isEnabled = false
 
     let separator = NSBox()
     separator.boxType = .separator
     let reset = NSButton(title: localized("Reset to Defaults…"), target: self, action: #selector(confirmReset))
     let content = NSStackView(views: [
-      status, caption(localized("Apps")), listScroll(), shortcutRow(), warning, separator, reset, Signature.shared.creditButton(),
+      status, caption(localized("Apps")), hint(), listScroll(), applyButton, shortcutRow(), warning, separator, reset,
+      Signature.shared.creditButton(),
     ])
     content.orientation = .vertical
     content.alignment = .leading
@@ -93,6 +104,14 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let label = NSTextField(labelWithString: text)
     label.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
     label.textColor = .secondaryLabelColor
+    return label
+  }
+
+  private func hint() -> NSTextField {
+    let label = NSTextField(wrappingLabelWithString: localized("Shown apps are listed left to right, as in the menu bar. An app's icon moves when it opens again."))
+    label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    label.textColor = .secondaryLabelColor
+    label.preferredMaxLayoutWidth = Self.width - 48
     return label
   }
 
@@ -123,6 +142,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   private func refresh() {
     entries = controller.arrangeable()
+    applyButton.isEnabled = false
     refillStatus()
     refillApps()
     refreshShortcut()
@@ -164,11 +184,66 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       popup.action = #selector(sectionChanged(_:))
       let label = NSTextField(labelWithString: entry.name)
       popup.setAccessibilityTitleUIElement(label)
-      apps.addRow(with: [label, popup])
+      apps.addRow(with: entry.isMovable ? [label, popup, moveButtons(tag)] : [label, popup])
     }
     guard entries.isEmpty else { return }
     let note = controller.hasListAccess ? localized("No apps with a menu bar icon are running.") : localized("Allow access to the menu bar list to see your apps.")
     apps.addRow(with: [NSTextField(labelWithString: note)])
+  }
+
+  /// Up and down for a Shown app, so the list order becomes the menu bar order on Apply Order.
+  private func moveButtons(_ tag: Int) -> NSView {
+    let up = arrowButton("chevron.up", localized("Move Up"), #selector(moveUp(_:)), tag)
+    up.isEnabled = tag > 0 && entries[tag - 1].isMovable
+    let down = arrowButton("chevron.down", localized("Move Down"), #selector(moveDown(_:)), tag)
+    down.isEnabled = tag + 1 < entries.count && entries[tag + 1].isMovable
+    let row = NSStackView(views: [up, down])
+    row.spacing = 2
+    return row
+  }
+
+  private func arrowButton(_ symbol: String, _ label: String, _ action: Selector, _ tag: Int) -> NSButton {
+    let image = NSImage(systemSymbolName: symbol, accessibilityDescription: label) ?? NSImage()
+    let button = NSButton(image: image, target: self, action: action)
+    button.isBordered = false
+    button.toolTip = label
+    button.tag = tag
+    return button
+  }
+
+  @objc private func moveUp(_ sender: NSButton) { move(sender.tag, by: -1) }
+  @objc private func moveDown(_ sender: NSButton) { move(sender.tag, by: 1) }
+
+  private func move(_ index: Int, by step: Int) {
+    let other = index + step
+    guard entries.indices.contains(index), entries.indices.contains(other), entries[index].isMovable, entries[other].isMovable
+    else { return }
+    entries.swapAt(index, other)
+    applyButton.isEnabled = true
+    refillApps()
+  }
+
+  /// Saves the new order. An app that is running keeps its icon in place until it opens again, so the person
+  /// chooses to relaunch it now or to let it move at its next launch. Nothing relaunches without that click.
+  @objc private func applyOrder() {
+    let running = controller.arrange(entries)
+    applyButton.isEnabled = false
+    guard !running.isEmpty else { return refresh() }
+    Self.relaunchAlert(names: running.map(AppInfo.name)).beginSheetModal(for: window) { [unowned self] response in
+      if response == .alertFirstButtonReturn { controller.relaunch(running) }
+      refresh()
+    }
+  }
+
+  static func relaunchAlert(names: [String]) -> NSAlert {
+    let alert = NSAlert()
+    alert.messageText = localized("Move the icons now?")
+    alert.informativeText = String(
+      format: localized("macOS moves an icon only when its app opens. Relaunch quits and reopens %@. Otherwise each icon moves the next time its app opens."),
+      ListFormatter.localizedString(byJoining: names))
+    alert.addButton(withTitle: localized("Relaunch"))
+    alert.addButton(withTitle: localized("At Next Launch"))
+    return alert
   }
 
   private func refreshShortcut() {

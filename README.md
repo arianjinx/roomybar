@@ -20,7 +20,9 @@ Download `RoomyBar-1.0.0.dmg` from [Releases](https://github.com/arianjinx/roomy
 4. Set each app to Shown or Hidden.
 5. Click the RoomyBar icon, or press ⌃⌥⌘B, to see the hidden apps. Click one to open its menu.
 
-Reordering is left to macOS: Command-drag an icon to move it. RoomyBar turns back on every switch it turned off when you quit it, and again at launch if it ever crashed, so a hidden app never stays gone with RoomyBar not running. A switch you turn off yourself in System Settings stays off.
+To change the order of the icons, move the Shown apps up or down in Settings and press Apply Order. The top of the list is the left of the menu bar. macOS moves an icon only when its app opens, so for an app that is running RoomyBar asks first: Relaunch quits and reopens it now, and At Next Launch moves the icon the next time it opens. Command-dragging an icon still works too.
+
+RoomyBar turns back on every switch it turned off when you quit it, and again at launch if it ever crashed, so a hidden app never stays gone with RoomyBar not running. A switch you turn off yourself in System Settings stays off.
 
 RoomyBar is in English, Indonesian, German, Spanish, French, Japanese and Simplified Chinese.
 
