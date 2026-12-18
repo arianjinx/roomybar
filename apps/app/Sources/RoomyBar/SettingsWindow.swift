@@ -65,6 +65,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     status.columnSpacing = 8
     apps.rowSpacing = 6
     apps.columnSpacing = 12
+    apps.yPlacement = .center
     recorder.setButtonType(.pushOnPushOff)
     recorder.target = self
     recorder.action = #selector(record)
@@ -150,7 +151,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   private func refillStatus() {
-    while status.numberOfRows > 0 { status.removeRow(at: 0) }
+    Self.empty(status)
     status.addRow(with: statusRow(localized("Menu bar list:"), granted: controller.hasListAccess, action: #selector(allowList)))
     status.addRow(with: statusRow(localized("Accessibility:"), granted: controller.hasAccessibility, action: #selector(allowAccessibility)))
     if let problem = controller.listAccessError, !controller.hasListAccess {
@@ -174,7 +175,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   private func refillApps() {
-    while apps.numberOfRows > 0 { apps.removeRow(at: 0) }
+    Self.empty(apps)
     for (tag, entry) in entries.enumerated() {
       let popup = NSPopUpButton()
       popup.addItems(withTitles: [localized("Shown"), localized("Hidden")])
@@ -230,6 +231,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       if await !controller.arrange(entries) { NSSound.beep() }
       refresh()
     }
+  }
+
+  /// Removing a grid row leaves its views on screen, so a refill would draw over the old rows without this.
+  private static func empty(_ grid: NSGridView) {
+    while grid.numberOfRows > 0 { grid.removeRow(at: 0) }
+    while grid.numberOfColumns > 0 { grid.removeColumn(at: 0) }
+    grid.subviews.forEach { $0.removeFromSuperview() }
   }
 
   private func refreshShortcut() {
