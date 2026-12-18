@@ -191,10 +191,12 @@ final class Controller {
 
   /// Opens the app's real menu, or asks for the permission that is missing.
   func open(_ app: TrackedApp) {
-    switch Reveal.open(app) {
-    case .opened: break
-    case .needsAccessibility: Reveal.requestAccessibility()
-    case .notFound: NSSound.beep()
+    Task {
+      switch await Reveal.open(app) {
+      case .opened: break
+      case .needsAccessibility: Reveal.requestAccessibility()
+      case .notFound: NSSound.beep()
+      }
     }
   }
 

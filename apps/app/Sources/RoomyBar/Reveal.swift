@@ -24,13 +24,34 @@ enum Reveal {
     ([app.id] + app.helpers).flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
   }
 
-  static func open(_ app: TrackedApp) -> Result {
+  /// How long an app gets to draw its menu or window after the press.
+  private static let answerPause = Duration.milliseconds(400)
+
+  /// Presses the app's icon, then looks for a new window of the app, its menu included. Some apps, such as a VPN
+  /// client, answer only a real click on their icon, which a hidden icon cannot take; those are reopened instead,
+  /// which shows their window. The press reports an error for a menu even when it opens, so its result is not used.
+  static func open(_ app: TrackedApp) async -> Result {
     guard AXIsProcessTrusted() else { return .needsAccessibility }
-    for process in running(app) {
-      guard let item = firstItem(of: process.processIdentifier) else { continue }
-      if AXUIElementPerformAction(item, "AXPress" as CFString) == .success { return .opened }
-    }
-    return .notFound
+    let processes = running(app)
+    guard let item = processes.lazy.compactMap({ firstItem(of: $0.processIdentifier) }).first else { return .notFound }
+    let pids = Set(processes.map(\.processIdentifier))
+    let before = windows(of: pids)
+    _ = AXUIElementPerformAction(item, "AXPress" as CFString)
+    try? await Task.sleep(for: answerPause)
+    guard windows(of: pids).isSubset(of: before), let url = processes.first?.bundleURL else { return .opened }
+    let configuration = NSWorkspace.OpenConfiguration()
+    configuration.activates = true
+    NSWorkspace.shared.openApplication(at: url, configuration: configuration, completionHandler: nil)
+    return .opened
+  }
+
+  /// The numbers of the on-screen windows the processes own. Reading them needs no Screen Recording.
+  private static func windows(of pids: Set<pid_t>) -> Set<Int> {
+    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+    return Set(list.compactMap { info in
+      guard let pid = info[kCGWindowOwnerPID as String] as? pid_t, pids.contains(pid) else { return nil }
+      return info[kCGWindowNumber as String] as? Int
+    })
   }
 
   static func requestAccessibility() {
