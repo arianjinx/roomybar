@@ -139,18 +139,23 @@ final class Controller {
   func arrangeable() -> [Entry] {
     guard let apps = switches.apps() else { return [] }
     let waiting = Store.waitingPlaces
-    let entries = apps
-      .filter { Arrangement.isEligible($0.id, own: own) }
-      .map { ($0, Arrangement.section(of: $0)) }
-      .filter { $0.1 == .hidden || !Reveal.running($0.0).isEmpty }
-      .map { app, section in
-        Entry(
-          app: app, name: AppInfo.name(app.id), section: section,
-          items: section == .shown ? MenuBarPlaces.items(of: app, waiting: waiting) : [])
-      }
-      .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-    let left = { (entry: Entry) in entry.items.isEmpty ? -Double.infinity : entry.items.first?.position ?? -1 }
-    return entries.filter { $0.section == .shown }.sorted { left($0) > left($1) } + entries.filter { $0.section == .hidden }
+    var entries: [Entry] = []
+    for app in apps where Arrangement.isEligible(app.id, own: own) {
+      let section = Arrangement.section(of: app)
+      guard section == .hidden || !Reveal.running(app).isEmpty else { continue }
+      let items = section == .shown ? MenuBarPlaces.items(of: app, waiting: waiting) : []
+      entries.append(Entry(app: app, name: AppInfo.name(app.id), section: section, items: items))
+    }
+    entries.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    let shown: [Entry] = entries.filter { $0.section == .shown }.sorted { Self.left($0) > Self.left($1) }
+    let hidden: [Entry] = entries.filter { $0.section == .hidden }
+    return shown + hidden
+  }
+
+  /// Where an entry's first icon sits, for sorting left to right; an app with no icon RoomyBar can move sorts last.
+  private static func left(_ entry: Entry) -> Double {
+    guard let first = entry.items.first else { return -Double.infinity }
+    return first.position ?? -1
   }
 
   /// Saves the places that put the movable apps of `order` left to right in that order. An app that is not running
