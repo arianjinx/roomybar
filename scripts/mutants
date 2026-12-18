@@ -1,29 +1,35 @@
 #!/usr/bin/env bash
-# Breaks the arrangement rules on purpose, once per rule, and checks that the rule's property test catches it.
+# Breaks the arrangement and menu bar order rules on purpose, once per rule, and checks that the rule's property test catches it.
 # A property test never seen failing proves nothing. Restores the sources on exit. Runs with scripts/core-test,
-# so it needs a Swift toolchain but no Mac.
+# so it needs a Swift toolchain but no Mac. Each mutant names its file: A is the arrangement, O the menu bar order.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-model=apps/app/Sources/RoomyCore/Arrangement.swift
-backup=$(mktemp)
-cp "$model" "$backup"
-trap 'cp "$backup" "$model"; rm -f "$backup"' EXIT
+A=apps/app/Sources/RoomyCore/Arrangement.swift
+O=apps/app/Sources/RoomyCore/MenuBarOrder.swift
+backup=$(mktemp -d)
+cp "$A" "$O" "$backup/"
+restore() { cp "$backup/$(basename "$A")" "$A"; cp "$backup/$(basename "$O")" "$O"; }
+trap 'restore; rm -rf "$backup"' EXIT
 
 mutants=(
-  "only hidden apps that are on get turned off	guard let app = byID[id], app.isAllowed else { continue }	guard let app = byID[id] else { continue }"
-  "only apps RoomyBar turned off or the person shows get turned on	for id in shown where isEligible(id, own: own) {	for id in byID.keys where isEligible(id, own: own) {"
-  "system apps and RoomyBar itself are never touched	id != own && !id.hasPrefix(\"com.apple.\")	id != own"
-  "every switch turned off is recorded before it is flipped	next.switchedOff.insert(id)	_ = id"
-  "a crash never strands an icon	for id in sections.switchedOff where !next.hidden.contains(id) {	for id in [String]() {"
-  "a switch the person turned back on wins over the hidden choice	if sections.switchedOff.contains(id) {	if false {"
-  "quitting turns back on every switch RoomyBar turned off and nothing else	    next.switchedOff = []	    next.switchedOff = sections.switchedOff"
-  "a switch the system left on is not recorded as turned off	next.switchedOff.subtract(plan.turnOff.intersection(stillOn))	next.switchedOff.subtract(plan.turnOff.intersection([]))"
+  "A	only hidden apps that are on get turned off	guard let app = byID[id], app.isAllowed else { continue }	guard let app = byID[id] else { continue }"
+  "A	only apps RoomyBar turned off or the person shows get turned on	for id in shown where isEligible(id, own: own) {	for id in byID.keys where isEligible(id, own: own) {"
+  "A	system apps and RoomyBar itself are never touched	id != own && !id.hasPrefix(\"com.apple.\")	id != own"
+  "A	every switch turned off is recorded before it is flipped	next.switchedOff.insert(id)	_ = id"
+  "A	a crash never strands an icon	for id in sections.switchedOff where !next.hidden.contains(id) {	for id in [String]() {"
+  "A	a switch the person turned back on wins over the hidden choice	if sections.switchedOff.contains(id) {	if false {"
+  "A	quitting turns back on every switch RoomyBar turned off and nothing else	    next.switchedOff = []	    next.switchedOff = sections.switchedOff"
+  "A	a switch the system left on is not recorded as turned off	next.switchedOff.subtract(plan.turnOff.intersection(stillOn))	next.switchedOff.subtract(plan.turnOff.intersection([]))"
+  "O	the menu bar shows the order asked	start.append(start[k] + max(items[k].width, next).rounded(.up))	start.append(start[k])"
+  "O	a second arrange has nothing left to write	a.low - b.high >= room(i, j)	a.low - b.high > room(i, j)"
+  "O	swapping two icons rewrites only those two	(slots[j] == j ? 1 : 0)	0"
 )
 
 caught=0
 for m in "${mutants[@]}"; do
-  IFS=$'\t' read -r rule from to <<<"$m"
-  cp "$backup" "$model"
+  IFS=$'\t' read -r file rule from to <<<"$m"
+  model=${!file}
+  restore
   MUT_FROM=$from MUT_TO=$to python3 -c '
 import os, sys
 p = sys.argv[1]; s = open(p).read(); f = os.environ["MUT_FROM"]
@@ -36,6 +42,6 @@ open(p, "w").write(s.replace(f, os.environ["MUT_TO"]))' "$model"
     echo "MISSED: $rule" >&2
   fi
 done
-cp "$backup" "$model"
+restore
 echo "mutants: $caught/${#mutants[@]} caught"
 [ "$caught" = "${#mutants[@]}" ]

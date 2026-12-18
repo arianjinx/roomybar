@@ -25,7 +25,7 @@ if [ $gate = 1 ]; then
   if scripts/verify.sh >"$tmp/gate" 2>&1; then r0=yes; else r0=no; fi
 fi
 
-# R1: each rule of the arrangement model has a seeded property test in the Properties suite that passes.
+# R1: each rule of the arrangement and menu bar order models has a seeded property test in the Properties suite that passes.
 rules=(
   "only hidden apps that are on get turned off"
   "only apps RoomyBar turned off or the person shows get turned on"
@@ -37,6 +37,9 @@ rules=(
   "a switch the person turned back on wins over the hidden choice"
   "every switch turned off is recorded before it is flipped"
   "a switch the system left on is not recorded as turned off"
+  "the menu bar shows the order asked"
+  "a second arrange has nothing left to write"
+  "swapping two icons rewrites only those two"
 )
 swift test --package-path apps/app --filter Properties >"$tmp/r1" 2>&1 || true
 r1_pass=0 r1_fails=()

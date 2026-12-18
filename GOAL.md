@@ -5,7 +5,7 @@ RoomyBar climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a nu
 | Rung | Name | Law | Score (higher is better unless noted) | Baseline | Frontier |
 |---|---|---|---|---|---|
 | R0 | Gate | All three | `scripts/verify.sh` passes: tests, a release build, and no secret, home path or agent in a commit | yes | yes |
-| R1 | Rules | Never wrong | rules of the arrangement model held by a seeded property test in the `Properties` suite, of the 10 below | 10/10 | 10/10 |
+| R1 | Rules | Never wrong | rules of the arrangement and menu bar order models held by a seeded property test in the `Properties` suite, of the 13 below | 10/10 | 13/13 |
 | R2 | Package | Never wrong | checks the packaged `dist/RoomyBar.app` passes: it builds, its signature verifies, bundle id `me.arianpradana.roomybar`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | 6/6 | 6/6 |
 | R3 | Start | Never slow | `--bench`: launch to the first run loop pass, in ms, lower is better; it passes under 100 ms | 134 ms | under 100 ms |
 | R4 | Floor | Never slow | `--bench`: physical footprint under 20 MB and idle CPU at 0%, which is at most 1 ms of CPU a second | 12.2 MB, 0.099 ms/s (2/2) | 2/2 |
@@ -33,6 +33,12 @@ Each rule is one `@Test` in a `@Suite struct Properties` under `apps/app/Tests/R
 9. `every switch turned off is recorded before it is flipped`: the state to save always covers the plan, so a crash between the save and the write is recoverable.
 10. `a switch the system left on is not recorded as turned off`: a write the system ignored never becomes the person's own switch in the record.
 
+Rules 11 to 13 hold `apps/app/Sources/RoomyCore/MenuBarOrder.swift`, which turns the order the person wants into the `NSStatusItem Preferred Position <name>` places to save. A place is the distance from the right edge, so a larger place sits further left.
+
+11. `the menu bar shows the order asked`: every icon gets a place, left to right in the order asked, each pair at least the wider icon's width apart, and the rightmost at least its own width from the edge.
+12. `a second arrange has nothing left to write`: arranging the same order again writes no place.
+13. `swapping two icons rewrites only those two`: after one arrange, swapping two icons writes the places of those two and no other.
+
 ## Measuring
 
 - `scripts/score --no-gate` measures R1 and R2 in a few seconds. `--bench` adds R3 to R5 and runs the app about two minutes at the defaults; `ORIGINAL_APP=<executable>` adds R5. `--all` lists every failing case of R1 and R2, not only the first.
@@ -53,7 +59,8 @@ Every intended difference from a rule here goes in `docs/DEVIATIONS.md`, with th
 
 ## Out of scope
 
-- Triggers and rules, a second bar, search, profiles, reordering and macOS 26 support. Reorder is left to macOS: the person Command-drags icons.
+- Triggers and rules, a second bar, search, profiles and macOS 26 support.
+- Moving an icon while its app runs. A new place takes effect only at the app's next launch, so RoomyBar relaunches a running app only after the person clicks Relaunch, and otherwise writes the place when the app quits.
 - The private exam-mode call. It hides Focus and the microphone indicator and breaks the clock's click.
 - Screen Recording, event taps and timers.
 - A notarized build for other Macs. It needs a Developer ID, which is the owner's call.
