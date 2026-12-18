@@ -108,7 +108,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   private func hint() -> NSTextField {
-    let label = NSTextField(wrappingLabelWithString: localized("Shown apps are listed left to right, as in the menu bar. An app's icon moves when it opens again."))
+    let label = NSTextField(wrappingLabelWithString: localized("Shown apps are listed left to right, as in the menu bar. Apply Order drags the icons into place and moves the pointer for a moment."))
     label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
     label.textColor = .secondaryLabelColor
     label.preferredMaxLayoutWidth = Self.width - 48
@@ -223,27 +223,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     refillApps()
   }
 
-  /// Saves the new order. An app that is running keeps its icon in place until it opens again, so the person
-  /// chooses to relaunch it now or to let it move at its next launch. Nothing relaunches without that click.
+  /// Drags the icons into the new order. The pointer moves for a moment and comes back.
   @objc private func applyOrder() {
-    let running = controller.arrange(entries)
     applyButton.isEnabled = false
-    guard !running.isEmpty else { return refresh() }
-    Self.relaunchAlert(names: running.map(AppInfo.name)).beginSheetModal(for: window) { [unowned self] response in
-      if response == .alertFirstButtonReturn { controller.relaunch(running) }
+    Task {
+      if await !controller.arrange(entries) { NSSound.beep() }
       refresh()
     }
-  }
-
-  static func relaunchAlert(names: [String]) -> NSAlert {
-    let alert = NSAlert()
-    alert.messageText = localized("Move the icons now?")
-    alert.informativeText = String(
-      format: localized("macOS moves an icon only when its app opens. Relaunch quits and reopens %@. Otherwise each icon moves the next time its app opens."),
-      ListFormatter.localizedString(byJoining: names))
-    alert.addButton(withTitle: localized("Relaunch"))
-    alert.addButton(withTitle: localized("At Next Launch"))
-    return alert
   }
 
   private func refreshShortcut() {

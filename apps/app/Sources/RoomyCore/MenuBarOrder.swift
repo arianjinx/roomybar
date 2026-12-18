@@ -1,116 +1,67 @@
 import Foundation
 
-/// A status item as macOS keeps it: the name it saves its place under, its width in points, and the place it saved,
-/// if any. A place is the distance from the right edge of the menu bar, so a larger place sits further left.
-public struct MenuBarItem: Equatable, Sendable {
-  public let id: String
-  public let width: Double
-  public let position: Double?
+/// One ⌘-drag: `item` goes right next to `anchor`, on its left or its right.
+public struct MenuBarMove: Equatable, Sendable {
+  public enum Side: Sendable { case before, after }
 
-  public init(id: String, width: Double, position: Double? = nil) {
-    self.id = id
-    self.width = width
-    self.position = position
+  public let item: String
+  public let side: Side
+  public let anchor: String
+
+  public init(_ item: String, _ side: Side, _ anchor: String) {
+    self.item = item
+    self.side = side
+    self.anchor = anchor
   }
 }
 
-/// Turns the order a person wants into the places to save. macOS reads a place once, when the item's app launches.
+/// Turns the order a person wants into the drags that make the menu bar show it. macOS 27 keeps each icon where it
+/// was last dragged, so a drag is the only lever, and every drag moves the pointer: this keeps them few.
 public enum MenuBarOrder {
-  /// The room added beside each new place. Two icons whose widths differ by at most this much can later swap
-  /// into each other's gaps without moving a third.
-  public static let spare: Double = 16
-
-  /// The places to write, by item id, so `items`, listed left to right, show in that order. It keeps the largest run
-  /// of saved places already in order with room for the items between them, and among runs as large it keeps the
-  /// items still in their old slot. Only the other items get a place. Neighbours sit at least the wider one's width
-  /// apart, rounded up to a whole point, and the rightmost item at least its own width left of `edge`, the place of
-  /// the leftmost icon that stays put, such as Apple's own.
-  public static func positions(_ items: [MenuBarItem], edge: Double = 0) -> [String: Double] {
-    let layout = Layout(items, edge: edge)
-    let kept = layout.keep()
-    var places: [String: Double] = [:]
-    guard let top = kept.first else { return places }
-    for k in 0..<top.index {
-      places[items[k].id] = top.low + layout.room(k, top.index) + spare * Double(top.index - k)
+  /// The drags, in the order to make them, that put the items of `wanted` left to right in that order. `current` is
+  /// the menu bar left to right and may hold items that are not wanted, such as Apple's own; those never move.
+  /// The largest run of wanted items already in order stays put, and each other item is dragged next to a neighbour
+  /// it should have.
+  public static func moves(current: [String], wanted: [String]) -> [MenuBarMove] {
+    let wanted = wanted.filter(current.contains)
+    let slot = Dictionary(uniqueKeysWithValues: current.enumerated().map { ($1, $0) })
+    let staying = longestRun(wanted.map { slot[$0] ?? 0 }).map { wanted[$0] }
+    guard let first = staying.first, let firstIndex = wanted.firstIndex(of: first) else { return [] }
+    var moves: [MenuBarMove] = []
+    for k in stride(from: firstIndex - 1, through: 0, by: -1) { moves.append(MenuBarMove(wanted[k], .before, wanted[k + 1])) }
+    for k in firstIndex + 1..<max(wanted.count, firstIndex + 1) where !staying.contains(wanted[k]) {
+      moves.append(MenuBarMove(wanted[k], .after, wanted[k - 1]))
     }
-    for (a, b) in zip(kept, kept.dropFirst()) where b.index - a.index > 1 {
-      let slack = a.low - b.high - layout.room(a.index, b.index)
-      for k in a.index + 1..<b.index {
-        let share = (slack * Double(k - a.index) / Double(b.index - a.index)).rounded(.down)
-        places[items[k].id] = a.low - layout.room(a.index, k) - share
+    return moves
+  }
+
+  /// `order` with `move` made, as the menu bar shows it afterwards.
+  public static func applying(_ move: MenuBarMove, to order: [String]) -> [String] {
+    var order = order.filter { $0 != move.item }
+    guard let at = order.firstIndex(of: move.anchor) else { return order + [move.item] }
+    order.insert(move.item, at: move.side == .before ? at : at + 1)
+    return order
+  }
+
+  /// The indices of a longest strictly increasing run in `values`. Among runs as long, it keeps the values already at
+  /// their own rank, so swapping two leaves every other one in place.
+  private static func longestRun(_ values: [Int]) -> [Int] {
+    let rank = Dictionary(uniqueKeysWithValues: values.sorted().enumerated().map { ($1, $0) })
+    let gain = values.indices.map { values.count + 1 + (rank[values[$0]] == $0 ? 1 : 0) }
+    var score = gain
+    var previous = [Int?](repeating: nil, count: values.count)
+    for j in values.indices {
+      for i in 0..<j where values[i] < values[j] && score[i] + gain[j] > score[j] {
+        score[j] = score[i] + gain[j]
+        previous[j] = i
       }
     }
-    return places
-  }
-}
-
-/// An item whose saved place stays, with that place rounded down and up to whole points.
-private struct Anchor {
-  let index: Int
-  let low: Double
-  let high: Double
-}
-
-private struct Layout {
-  let items: [MenuBarItem]
-  let edge: Double
-  /// `start[j] - start[i]` is how far item `i` must sit left of item `j`; index `items.count` is the right edge.
-  private let start: [Double]
-
-  init(_ items: [MenuBarItem], edge: Double) {
-    self.items = items
-    self.edge = edge.rounded(.up)
-    var start = [0.0]
-    for k in items.indices {
-      let next = k + 1 < items.count ? items[k + 1].width : 0
-      start.append(start[k] + max(items[k].width, next).rounded(.up))
+    guard var at = score.indices.max(by: { score[$0] < score[$1] }) else { return [] }
+    var run = [at]
+    while let back = previous[at] {
+      run.insert(back, at: 0)
+      at = back
     }
-    self.start = start
-  }
-
-  func room(_ i: Int, _ j: Int) -> Double { start[j] - start[i] }
-
-  /// The item at `k` as an anchor, or nil when it saved no place. Index `items.count` is the edge.
-  private func anchor(_ k: Int) -> Anchor? {
-    guard k < items.count else { return Anchor(index: k, low: edge, high: edge) }
-    guard let place = items[k].position else { return nil }
-    return Anchor(index: k, low: place.rounded(.down), high: place.rounded(.up))
-  }
-
-  /// The slot each item holds now: how many items saved a place further left than its own.
-  private func oldSlots() -> [Int] {
-    items.map { item in
-      guard let place = item.position else { return -1 }
-      return items.count(where: { ($0.position ?? -.infinity) > place })
-    }
-  }
-
-  /// The anchors that stay, left to right, the edge last. A longest chain where each pair has room for the items
-  /// between them; a kept item still in its old slot breaks a tie.
-  func keep() -> [Anchor] {
-    let n = items.count
-    let anchors = (0...n).map(anchor)
-    let slots = oldSlots()
-    var score = [Int?](repeating: nil, count: n + 1)
-    var previous = [Int?](repeating: nil, count: n + 1)
-    for j in 0...n {
-      guard let b = anchors[j] else { continue }
-      let gain = j == n ? 0 : (n + 1) + (slots[j] == j ? 1 : 0)
-      score[j] = gain
-      for i in 0..<j {
-        guard let a = anchors[i], let base = score[i], a.low - b.high >= room(i, j) else { continue }
-        if base + gain > score[j] ?? 0 {
-          score[j] = base + gain
-          previous[j] = i
-        }
-      }
-    }
-    var kept: [Anchor] = []
-    var next: Int? = n
-    while let index = next, let a = anchors[index] {
-      kept.insert(a, at: 0)
-      next = previous[index]
-    }
-    return kept
+    return run
   }
 }

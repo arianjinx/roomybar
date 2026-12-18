@@ -6,11 +6,11 @@ struct Entry {
   let app: TrackedApp
   let name: String
   let section: Section
-  /// The app's status items left to right; empty while it is Hidden or has no place RoomyBar can move.
-  let items: [MenuBarPlaces.Item]
+  /// Where the app's leftmost icon sits on screen; nil while it is Hidden or Accessibility cannot tell.
+  let frame: CGRect?
 
   var id: String { app.id }
-  var isMovable: Bool { section == .shown && !items.isEmpty }
+  var isMovable: Bool { section == .shown && frame != nil }
 }
 
 /// Owns the saved Shown and Hidden choices and brings Control Center's switches in line with them.
@@ -21,10 +21,6 @@ final class Controller {
   private(set) var sections = Store.sections
   private var statusMenu: StatusMenu?
   private var pending: Task<Void, Never>?
-  /// Apps the person chose to relaunch, so their icons move: each opens again once it quits.
-  private var relaunching: Set<String> = []
-  /// Watches the running apps for a quit. NSWorkspace posts no did-terminate for a menu bar app, which has no Dock icon.
-  private var quits: NSKeyValueObservation?
   private lazy var panel = Panel(controller: self)
   private lazy var settings = SettingsWindow(controller: self)
   private lazy var hotkeys = Hotkeys { [unowned self] in togglePanel() }
@@ -41,11 +37,7 @@ final class Controller {
     ) { [unowned self] _ in
       MainActor.assumeIsolated { appLaunched() }
     }
-    quits = NSWorkspace.shared.observe(\.runningApplications) { [unowned self] _, change in
-      guard change.kind == .removal else { return }
-      MainActor.assumeIsolated { appsQuit() }
-    }
-    writeWaitingPlaces()
+    if let order = Store.launchOrder { Task { await arrangeAtLaunch(order) } }
     Store.signalReady()
   }
 
@@ -137,13 +129,12 @@ final class Controller {
   /// the menu bar shows them, with the ones RoomyBar cannot move last; then the hidden ones by name.
   func arrangeable() -> [Entry] {
     guard let apps = switches.apps() else { return [] }
-    let waiting = Store.waitingPlaces
     var entries: [Entry] = []
     for app in apps where Arrangement.isEligible(app.id, own: own) {
       let section = Arrangement.section(of: app)
       guard section == .hidden || !Reveal.running(app).isEmpty else { continue }
-      let items = section == .shown ? MenuBarPlaces.items(of: app, waiting: waiting) : []
-      entries.append(Entry(app: app, name: AppInfo.name(app.id), section: section, items: items))
+      let frame = section == .shown ? MenuBarDrag.frame(of: [app.id] + app.helpers) : nil
+      entries.append(Entry(app: app, name: AppInfo.name(app.id), section: section, frame: frame))
     }
     entries.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     let shown: [Entry] = entries.filter { $0.section == .shown }.sorted { Self.left($0) > Self.left($1) }
@@ -153,69 +144,41 @@ final class Controller {
 
   /// Where an entry's first icon sits, for sorting left to right; an app with no icon RoomyBar can move sorts last.
   private static func left(_ entry: Entry) -> Double {
-    guard let first = entry.items.first else { return -Double.infinity }
-    return first.position ?? -1
+    guard let frame = entry.frame else { return -Double.infinity }
+    return -frame.minX
   }
 
-  /// Saves the places that put the movable apps of `order` left to right in that order. An app that is not running
-  /// gets its places now. A running app would put its icon back where it was, so its places wait until it quits.
-  /// Returns the bundle ids of the running apps whose places wait.
-  /// RoomyBar's own icon goes first, left of the apps it shows, and moves when RoomyBar next opens.
-  func arrange(_ order: [Entry]) -> [String] {
-    let movable = order.filter(\.isMovable)
-    let ownKey = MenuBarPlaces.prefix + Signature.appID
-    let ownItem = MenuBarPlaces.Item(domain: own, key: ownKey, position: UserDefaults.standard.object(forKey: ownKey) as? Double)
-    let wanted = [MenuBarItem(id: ownItem.id, width: statusMenu?.anchor.map { Double($0.width) } ?? MenuBarPlaces.usualWidth, position: ownItem.position)]
-      + movable.flatMap { entry -> [MenuBarItem] in
-        let width = MenuBarPlaces.width(of: entry.app)
-        return entry.items.map { MenuBarItem(id: $0.id, width: width, position: $0.position) }
-      }
-    let byID = Dictionary(([ownItem] + movable.flatMap(\.items)).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-    var byDomain: [String: [String: Double]] = [:]
-    for (id, place) in MenuBarOrder.positions(wanted, edge: MenuBarPlaces.systemEdge()) {
-      guard let item = byID[id] else { continue }
-      byDomain[item.domain, default: [:]][item.key] = place
+  /// ⌘-drags the movable apps of `order` into that order, left to right, with RoomyBar's own icon first, then reads
+  /// the bar again. Returns whether it shows the order asked. The drags move the pointer, so only Apply Order and a
+  /// launch with `-order` call this.
+  func arrange(_ order: [Entry]) async -> Bool {
+    guard AXIsProcessTrusted() else {
+      Reveal.requestAccessibility()
+      return false
     }
-    if let place = byDomain.removeValue(forKey: own)?[ownKey] { UserDefaults.standard.set(place, forKey: ownKey) }
-    var waiting = Store.waitingPlaces
-    for (domain, places) in byDomain {
-      if NSRunningApplication.runningApplications(withBundleIdentifier: domain).isEmpty {
-        MenuBarPlaces.write(places, in: domain)
-      } else {
-        waiting[domain, default: [:]].merge(places) { _, new in new }
-      }
+    var owners = Dictionary(order.filter(\.isMovable).map { ($0.id, [$0.app.id] + $0.app.helpers) }, uniquingKeysWith: { first, _ in first })
+    owners[own] = [own]
+    let wanted = [own] + order.filter(\.isMovable).map(\.id).filter { $0 != own }
+    let bar = { () -> (order: [String], frames: [String: CGRect]) in
+      let frames = owners.compactMapValues(MenuBarDrag.frame(of:))
+      return (frames.keys.sorted { frames[$0]?.minX ?? 0 < frames[$1]?.minX ?? 0 }, frames)
     }
-    Store.waitingPlaces = waiting
-    return byDomain.keys.filter { waiting[$0] != nil }.sorted()
+    for move in MenuBarOrder.moves(current: bar().order, wanted: wanted) {
+      let frames = bar().frames
+      guard let item = frames[move.item], let anchor = frames[move.anchor] else { continue }
+      let x = move.side == .before ? anchor.minX + 2 : anchor.maxX - 2
+      await MenuBarDrag.drag(from: CGPoint(x: item.midX, y: item.midY), to: CGPoint(x: x, y: anchor.midY))
+    }
+    let shown = bar().order
+    return shown == wanted.filter(shown.contains)
   }
 
-  /// Quits each app so its waiting places are written, then opens it again. Only the person's click on Relaunch
-  /// calls this; an app that refuses to quit keeps its places waiting.
-  func relaunch(_ ids: [String]) {
-    relaunching.formUnion(ids)
-    for id in ids {
-      for app in NSRunningApplication.runningApplications(withBundleIdentifier: id) { app.terminate() }
-    }
+  /// A launch with `-order '(<bundle id>, …)'` arranges those apps once the menu bar has listed them.
+  private func arrangeAtLaunch(_ ids: [String]) async {
+    guard (try? await Task.sleep(for: Self.listingDelay)) != nil else { return }
+    let entries = arrangeable()
+    _ = await arrange(ids.compactMap { id in entries.first { $0.id == id } })
   }
-
-  /// A quit app may already have lost its bundle id, so this looks at what still runs instead of at the app that quit.
-  private func appsQuit() {
-    writeWaitingPlaces()
-    for id in relaunching where NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty {
-      relaunching.remove(id)
-      guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { continue }
-      NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
-    }
-  }
-
-  /// Writes the waiting places of every app that is not running: at launch, and after any app quits.
-  private func writeWaitingPlaces() {
-    for (id, places) in Store.waitingPlaces where NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty {
-      MenuBarPlaces.write(places, in: id)
-      Store.waitingPlaces[id] = nil
-    }
-  }
-
 
   func togglePanel() { panel.toggle(below: statusMenu?.anchor) }
   func showPanel() { panel.show(below: statusMenu?.anchor) }

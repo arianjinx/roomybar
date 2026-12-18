@@ -9,14 +9,10 @@ enum Store {
     static let hidden = "hidden"
     static let switchedOff = "switchedOff"
     static let hotkey = "hotkey.panel"
-    static let waitingPlaces = "waitingPlaces"
   }
 
-  /// Menu bar places saved for apps that were running, by bundle id then key. Each is written when its app quits.
-  static var waitingPlaces: [String: [String: Double]] {
-    get { defaults.dictionary(forKey: Key.waitingPlaces) as? [String: [String: Double]] ?? [:] }
-    set { defaults.set(newValue, forKey: Key.waitingPlaces) }
-  }
+  /// The bundle ids a launch argument `-order '(<id>, …)'` asks to arrange, left to right, for scripts.
+  static var launchOrder: [String]? { defaults.volatileDomain(forName: UserDefaults.argumentDomain)["order"] as? [String] }
 
   static var sections: Sections {
     get {

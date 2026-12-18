@@ -10,7 +10,6 @@
 "Apps" = "Aplikasi";
 "Apps use this shortcut for %@. Pick another." = "Aplikasi menggunakan pintasan ini untuk %@. Pilih yang lain.";
 "Arrange…" = "Atur…";
-"At Next Launch" = "Saat Dibuka Berikutnya";
 "Bold" = "Tebal";
 "Cancel" = "Batal";
 "Choose %@ and press Allow." = "Pilih %@ lalu tekan Izinkan.";
@@ -30,11 +29,9 @@
 "Hide" = "Sembunyikan";
 "Hide Others" = "Sembunyikan Lainnya";
 "Italic" = "Miring";
-"macOS moves an icon only when its app opens. Relaunch quits and reopens %@. Otherwise each icon moves the next time its app opens." = "macOS memindahkan ikon hanya saat aplikasinya dibuka. Buka Ulang menutup lalu membuka lagi %@. Jika tidak, setiap ikon berpindah saat aplikasinya dibuka berikutnya.";
 "Menu bar list:" = "Daftar bar menu:";
 "Minimize" = "Minimalkan";
 "Move Down" = "Pindah ke Bawah";
-"Move the icons now?" = "Pindahkan ikon sekarang?";
 "Move Up" = "Pindah ke Atas";
 "New" = "Baru";
 "New Tab" = "Tab Baru";
@@ -47,7 +44,6 @@
 "Quit" = "Keluar";
 "Record Shortcut" = "Rekam pintasan";
 "Redo" = "Ulangi";
-"Relaunch" = "Buka Ulang";
 "Reset" = "Atur Ulang";
 "Reset RoomyBar to its defaults?" = "Atur ulang RoomyBar ke bawaan?";
 "Reset to Defaults…" = "Kembalikan ke Default…";
@@ -62,7 +58,7 @@
 "Show Hidden Apps" = "Tampilkan Aplikasi Tersembunyi";
 "Show hidden apps:" = "Tampilkan aplikasi tersembunyi:";
 "Shown" = "Ditampilkan";
-"Shown apps are listed left to right, as in the menu bar. An app's icon moves when it opens again." = "Aplikasi yang Ditampilkan berurutan dari kiri ke kanan, seperti di bar menu. Ikon aplikasi berpindah saat aplikasi dibuka lagi.";
+"Shown apps are listed left to right, as in the menu bar. Apply Order drags the icons into place and moves the pointer for a moment." = "Aplikasi yang Ditampilkan berurutan dari kiri ke kanan, seperti di bar menu. Terapkan Urutan menyeret ikon ke tempatnya dan menggerakkan penunjuk sebentar.";
 "Type Shortcut…" = "Ketik pintasan…";
 "Underline" = "Garis Bawah";
 "Undo" = "Urungkan";

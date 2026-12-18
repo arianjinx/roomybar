@@ -30,20 +30,16 @@ extension SplitMix64 {
 
   mutating func sections() -> Sections { Sections(hidden: subset(), switchedOff: subset()) }
 
-  /// Up to nine status items in the order a person wants, some with no saved place and some sharing one.
-  mutating func menuBar(widths: ClosedRange<Double>) -> [MenuBarItem] {
-    let usual: [Double?] = [nil, 0, 18, 40, 41.5, 120, 300.25, 640]
-    return (0..<Int.random(in: 0...9, using: &self)).map { k in
-      let place = Bool.random(using: &self) ? Double.random(in: 0...700, using: &self) : usual.randomElement(using: &self) ?? nil
-      return MenuBarItem(id: "item\(k)", width: Double.random(in: widths, using: &self), position: place)
-    }
+  /// A menu bar of up to nine icons left to right, some of them Apple's, and an order wanted for the others.
+  mutating func menuBar() -> (current: [String], wanted: [String]) {
+    let current = (0..<Int.random(in: 0...9, using: &self)).map { "item\($0)" }.shuffled(using: &self)
+    let wanted = current.filter { _ in Int.random(in: 0..<4, using: &self) > 0 }.shuffled(using: &self)
+    return (current, wanted)
   }
 }
 
-extension [MenuBarItem] {
-  func placed(_ places: [String: Double]) -> [MenuBarItem] {
-    map { MenuBarItem(id: $0.id, width: $0.width, position: places[$0.id] ?? $0.position) }
-  }
+extension [String] {
+  func moved(_ moves: [MenuBarMove]) -> [String] { moves.reduce(self) { MenuBarOrder.applying($1, to: $0) } }
 }
 
 extension [TrackedApp] {
@@ -190,44 +186,36 @@ extension [TrackedApp] {
   @Test func `the menu bar shows the order asked`() {
     var rng = SplitMix64(state: SplitMix64.seed &+ 10)
     for _ in 0..<Self.rounds {
-      let items = rng.menuBar(widths: 8...120)
-      let edge = Double.random(in: 0...500, using: &rng)
-      let after = items.placed(MenuBarOrder.positions(items, edge: edge))
-      for (left, right) in zip(after, after.dropFirst()) {
-        guard let l = left.position, let r = right.position else {
-          Issue.record("\(left.id) or \(right.id) has no place in \(after)")
-          continue
-        }
-        #expect(l - r >= Swift.max(left.width, right.width), "\(left.id) at \(l) overlaps \(right.id) at \(r)")
-      }
-      if let last = after.last { #expect((last.position ?? 0) >= edge + last.width, "\(last) runs past the edge at \(edge)") }
+      let (current, wanted) = rng.menuBar()
+      let after = current.moved(MenuBarOrder.moves(current: current, wanted: wanted))
+      #expect(after.filter(wanted.contains) == wanted, "\(current) toward \(wanted) gave \(after)")
+      let others = current.filter { !wanted.contains($0) }
+      #expect(after.filter(others.contains) == others, "an icon that was not asked for moved: \(after)")
     }
   }
 
   @Test func `a second arrange has nothing left to write`() {
     var rng = SplitMix64(state: SplitMix64.seed &+ 11)
     for _ in 0..<Self.rounds {
-      let items = rng.menuBar(widths: 8...120)
-      let edge = Double.random(in: 0...500, using: &rng)
-      let first = MenuBarOrder.positions(items, edge: edge)
-      let second = MenuBarOrder.positions(items.placed(first), edge: edge)
-      #expect(second.isEmpty, "\(items) then \(first) then \(second)")
+      let (current, wanted) = rng.menuBar()
+      let after = current.moved(MenuBarOrder.moves(current: current, wanted: wanted))
+      #expect(MenuBarOrder.moves(current: after, wanted: wanted).isEmpty, "\(current) toward \(wanted)")
     }
   }
 
   @Test func `swapping two icons rewrites only those two`() {
     var rng = SplitMix64(state: SplitMix64.seed &+ 12)
     for _ in 0..<Self.rounds {
-      let fresh = rng.menuBar(widths: 16...32).map { MenuBarItem(id: $0.id, width: $0.width) }
-      guard fresh.count >= 2 else { continue }
-      var order = fresh.placed(MenuBarOrder.positions(fresh))
-      let i = Int.random(in: 0..<order.count, using: &rng)
-      let j = (i + Int.random(in: 1..<order.count, using: &rng)) % order.count
-      let pair: Set = [order[i].id, order[j].id]
-      order.swapAt(i, j)
-      let writes = MenuBarOrder.positions(order)
-      #expect(!writes.isEmpty)
-      #expect(Set(writes.keys).isSubset(of: pair), "swapped \(pair) in \(order), wrote \(writes)")
+      let (current, picked) = rng.menuBar()
+      let ordered = current.filter(picked.contains)
+      guard ordered.count >= 2 else { continue }
+      var wanted = ordered
+      let i = Int.random(in: 0..<wanted.count, using: &rng)
+      let j = (i + Int.random(in: 1..<wanted.count, using: &rng)) % wanted.count
+      wanted.swapAt(i, j)
+      let moves = MenuBarOrder.moves(current: current, wanted: wanted)
+      #expect(!moves.isEmpty)
+      #expect(Set(moves.map(\.item)).isSubset(of: [wanted[i], wanted[j]]), "swapped \(wanted[i]) and \(wanted[j]), dragged \(moves)")
     }
   }
 }

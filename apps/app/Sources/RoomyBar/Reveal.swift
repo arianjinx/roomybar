@@ -37,13 +37,19 @@ enum Reveal {
     _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
   }
 
-  /// The widths of a process's menu bar items, empty without Accessibility.
-  static func itemWidths(of pid: pid_t) -> [Double] {
+  /// Where a process's menu bar items sit on screen, empty without Accessibility.
+  static func itemFrames(of pid: pid_t) -> [CGRect] {
     guard AXIsProcessTrusted() else { return [] }
     return items(of: pid).compactMap { item in
-      guard let value = attribute("AXSize", of: item), CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
-      var size = CGSize.zero
-      return AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cgSize, &size) ? Double(size.width) : nil
+      guard let origin = attribute("AXPosition", of: item), CFGetTypeID(origin) == AXValueGetTypeID(),
+        let size = attribute("AXSize", of: item), CFGetTypeID(size) == AXValueGetTypeID()
+      else { return nil }
+      var point = CGPoint.zero
+      var extent = CGSize.zero
+      guard AXValueGetValue(unsafeBitCast(origin, to: AXValue.self), .cgPoint, &point),
+        AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &extent)
+      else { return nil }
+      return CGRect(origin: point, size: extent)
     }
   }
 

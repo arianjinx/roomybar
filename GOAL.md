@@ -33,11 +33,11 @@ Each rule is one `@Test` in a `@Suite struct Properties` under `apps/app/Tests/R
 9. `every switch turned off is recorded before it is flipped`: the state to save always covers the plan, so a crash between the save and the write is recoverable.
 10. `a switch the system left on is not recorded as turned off`: a write the system ignored never becomes the person's own switch in the record.
 
-Rules 11 to 13 hold `apps/app/Sources/RoomyCore/MenuBarOrder.swift`, which turns the order the person wants into the `NSStatusItem Preferred Position <name>` places to save. A place is the distance from the right edge, so a larger place sits further left.
+Rules 11 to 13 hold `apps/app/Sources/RoomyCore/MenuBarOrder.swift`, which turns the order the person wants into the ⌘-drags that make the menu bar show it. macOS 27 keeps each icon where it was last dragged, and every drag moves the pointer, so fewer drags is better.
 
-11. `the menu bar shows the order asked`: every icon gets a place, left to right in the order asked, each pair at least the wider icon's width apart, and the rightmost at least its own width left of the edge, the leftmost of Apple's own icons.
-12. `a second arrange has nothing left to write`: arranging the same order again writes no place.
-13. `swapping two icons rewrites only those two`: after one arrange, swapping two icons writes the places of those two and no other.
+11. `the menu bar shows the order asked`: after the drags, the apps asked for read left to right in the order asked, and no other icon, such as Apple's own, moves.
+12. `a second arrange has nothing left to write`: arranging the same order again makes no drag.
+13. `swapping two icons rewrites only those two`: from a bar already in order, swapping two apps drags those two and no other.
 
 ## Measuring
 
@@ -60,7 +60,7 @@ Every intended difference from a rule here goes in `docs/DEVIATIONS.md`, with th
 ## Out of scope
 
 - Triggers and rules, a second bar, search, profiles and macOS 26 support.
-- Moving an icon while its app runs. A new place takes effect only at the app's next launch, so RoomyBar relaunches a running app only after the person clicks Relaunch, and otherwise writes the place when the app quits.
+- Keeping the order by itself. RoomyBar drags icons only when the person clicks Apply Order, because a drag moves the pointer.
 - The private exam-mode call. It hides Focus and the microphone indicator and breaks the clock's click.
 - Screen Recording, event taps and timers.
 - A notarized build for other Macs. It needs a Developer ID, which is the owner's call.

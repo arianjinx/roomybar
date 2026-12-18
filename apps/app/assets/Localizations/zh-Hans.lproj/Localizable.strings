@@ -10,7 +10,6 @@
 "Apps" = "App";
 "Apps use this shortcut for %@. Pick another." = "App 将此快捷键用于“%@”。请另选一个。";
 "Arrange…" = "整理…";
-"At Next Launch" = "下次启动时";
 "Bold" = "粗体";
 "Cancel" = "取消";
 "Choose %@ and press Allow." = "选择 %@ 并点按“允许”。";
@@ -30,11 +29,9 @@
 "Hide" = "隐藏";
 "Hide Others" = "隐藏其他";
 "Italic" = "斜体";
-"macOS moves an icon only when its app opens. Relaunch quits and reopens %@. Otherwise each icon moves the next time its app opens." = "macOS 只在 App 打开时移动其图标。“重新启动”会退出并重新打开 %@。否则，每个图标会在其 App 下次打开时移动。";
 "Menu bar list:" = "菜单栏列表：";
 "Minimize" = "最小化";
 "Move Down" = "下移";
-"Move the icons now?" = "现在移动图标吗？";
 "Move Up" = "上移";
 "New" = "新建";
 "New Tab" = "新建标签页";
@@ -47,7 +44,6 @@
 "Quit" = "退出";
 "Record Shortcut" = "录制快捷键";
 "Redo" = "重做";
-"Relaunch" = "重新启动";
 "Reset" = "重置";
 "Reset RoomyBar to its defaults?" = "将 RoomyBar 恢复为默认设置？";
 "Reset to Defaults…" = "恢复默认设置…";
@@ -62,7 +58,7 @@
 "Show Hidden Apps" = "显示已隐藏的 App";
 "Show hidden apps:" = "显示已隐藏的 App：";
 "Shown" = "已显示";
-"Shown apps are listed left to right, as in the menu bar. An app's icon moves when it opens again." = "显示的 App 按从左到右排列，与菜单栏一致。App 再次打开时其图标才会移动。";
+"Shown apps are listed left to right, as in the menu bar. Apply Order drags the icons into place and moves the pointer for a moment." = "显示的 App 按从左到右排列，与菜单栏一致。“应用顺序”会把图标拖到相应位置，期间指针会短暂移动。";
 "Type Shortcut…" = "按下快捷键…";
 "Underline" = "下划线";
 "Undo" = "撤销";
