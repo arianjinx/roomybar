@@ -191,7 +191,8 @@ extension [TrackedApp] {
     var rng = SplitMix64(state: SplitMix64.seed &+ 10)
     for _ in 0..<Self.rounds {
       let items = rng.menuBar(widths: 8...120)
-      let after = items.placed(MenuBarOrder.positions(items))
+      let edge = Double.random(in: 0...500, using: &rng)
+      let after = items.placed(MenuBarOrder.positions(items, edge: edge))
       for (left, right) in zip(after, after.dropFirst()) {
         guard let l = left.position, let r = right.position else {
           Issue.record("\(left.id) or \(right.id) has no place in \(after)")
@@ -199,7 +200,7 @@ extension [TrackedApp] {
         }
         #expect(l - r >= Swift.max(left.width, right.width), "\(left.id) at \(l) overlaps \(right.id) at \(r)")
       }
-      if let last = after.last { #expect((last.position ?? 0) >= last.width, "\(last) runs past the edge") }
+      if let last = after.last { #expect((last.position ?? 0) >= edge + last.width, "\(last) runs past the edge at \(edge)") }
     }
   }
 
@@ -207,8 +208,9 @@ extension [TrackedApp] {
     var rng = SplitMix64(state: SplitMix64.seed &+ 11)
     for _ in 0..<Self.rounds {
       let items = rng.menuBar(widths: 8...120)
-      let first = MenuBarOrder.positions(items)
-      let second = MenuBarOrder.positions(items.placed(first))
+      let edge = Double.random(in: 0...500, using: &rng)
+      let first = MenuBarOrder.positions(items, edge: edge)
+      let second = MenuBarOrder.positions(items.placed(first), edge: edge)
       #expect(second.isEmpty, "\(items) then \(first) then \(second)")
     }
   }

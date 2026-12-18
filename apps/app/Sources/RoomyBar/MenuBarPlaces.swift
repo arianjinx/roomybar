@@ -7,7 +7,7 @@ import RoomyCore
 enum MenuBarPlaces {
   static let prefix = "NSStatusItem Preferred Position "
   /// The width when Accessibility cannot tell: a square status item with its padding.
-  private static let usualWidth: Double = 24
+  static let usualWidth: Double = 24
 
   /// One status item: the domain and key its place is saved under, and that place.
   struct Item {
@@ -41,6 +41,27 @@ enum MenuBarPlaces {
   static func width(of app: TrackedApp) -> Double {
     Reveal.running(app).flatMap { Reveal.itemWidths(of: $0.processIdentifier) }.max() ?? usualWidth
   }
+
+  /// The place of the leftmost of Apple's own icons, such as Wi-Fi, Sound and Control Center, which RoomyBar never
+  /// moves. Apps arranged right of it would sit between the system icons and the clock.
+  static func systemEdge() -> Double {
+    var edge = 0.0
+    for domain in systemDomains {
+      CFPreferencesAppSynchronize(domain as CFString)
+      let keys = CFPreferencesCopyKeyList(domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String] ?? []
+      for key in keys where key.hasPrefix(prefix) {
+        let name = key.dropFirst(prefix.count)
+        let hidden = ["NSStatusItem Visible ", "NSStatusItem VisibleCC "].contains { visible in
+          (CFPreferencesCopyAppValue(visible + name as CFString, domain as CFString) as? Bool) == false
+        }
+        guard !hidden, let place = (CFPreferencesCopyAppValue(key as CFString, domain as CFString) as? NSNumber)?.doubleValue else { continue }
+        edge = max(edge, place)
+      }
+    }
+    return edge
+  }
+
+  private static let systemDomains = ["com.apple.controlcenter", "com.apple.Spotlight", "com.apple.TextInputMenuAgent", "com.apple.systemuiserver"]
 
   static func write(_ places: [String: Double], in domain: String) {
     for (key, place) in places { CFPreferencesSetAppValue(key as CFString, place as NSNumber, domain as CFString) }

@@ -23,9 +23,10 @@ public enum MenuBarOrder {
   /// The places to write, by item id, so `items`, listed left to right, show in that order. It keeps the largest run
   /// of saved places already in order with room for the items between them, and among runs as large it keeps the
   /// items still in their old slot. Only the other items get a place. Neighbours sit at least the wider one's width
-  /// apart, rounded up to a whole point, and the rightmost item at least its own width from the edge.
-  public static func positions(_ items: [MenuBarItem]) -> [String: Double] {
-    let layout = Layout(items)
+  /// apart, rounded up to a whole point, and the rightmost item at least its own width left of `edge`, the place of
+  /// the leftmost icon that stays put, such as Apple's own.
+  public static func positions(_ items: [MenuBarItem], edge: Double = 0) -> [String: Double] {
+    let layout = Layout(items, edge: edge)
     let kept = layout.keep()
     var places: [String: Double] = [:]
     guard let top = kept.first else { return places }
@@ -52,11 +53,13 @@ private struct Anchor {
 
 private struct Layout {
   let items: [MenuBarItem]
+  let edge: Double
   /// `start[j] - start[i]` is how far item `i` must sit left of item `j`; index `items.count` is the right edge.
   private let start: [Double]
 
-  init(_ items: [MenuBarItem]) {
+  init(_ items: [MenuBarItem], edge: Double) {
     self.items = items
+    self.edge = edge.rounded(.up)
     var start = [0.0]
     for k in items.indices {
       let next = k + 1 < items.count ? items[k + 1].width : 0
@@ -67,9 +70,9 @@ private struct Layout {
 
   func room(_ i: Int, _ j: Int) -> Double { start[j] - start[i] }
 
-  /// The item at `k` as an anchor, or nil when it saved no place. Index `items.count` is the edge, at place 0.
+  /// The item at `k` as an anchor, or nil when it saved no place. Index `items.count` is the edge.
   private func anchor(_ k: Int) -> Anchor? {
-    guard k < items.count else { return Anchor(index: k, low: 0, high: 0) }
+    guard k < items.count else { return Anchor(index: k, low: edge, high: edge) }
     guard let place = items[k].position else { return nil }
     return Anchor(index: k, low: place.rounded(.down), high: place.rounded(.up))
   }

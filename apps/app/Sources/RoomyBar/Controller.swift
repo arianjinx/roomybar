@@ -160,18 +160,23 @@ final class Controller {
   /// Saves the places that put the movable apps of `order` left to right in that order. An app that is not running
   /// gets its places now. A running app would put its icon back where it was, so its places wait until it quits.
   /// Returns the bundle ids of the running apps whose places wait.
+  /// RoomyBar's own icon goes first, left of the apps it shows, and moves when RoomyBar next opens.
   func arrange(_ order: [Entry]) -> [String] {
     let movable = order.filter(\.isMovable)
-    let wanted = movable.flatMap { entry -> [MenuBarItem] in
-      let width = MenuBarPlaces.width(of: entry.app)
-      return entry.items.map { MenuBarItem(id: $0.id, width: width, position: $0.position) }
-    }
-    let byID = Dictionary(movable.flatMap(\.items).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let ownKey = MenuBarPlaces.prefix + Signature.appID
+    let ownItem = MenuBarPlaces.Item(domain: own, key: ownKey, position: UserDefaults.standard.object(forKey: ownKey) as? Double)
+    let wanted = [MenuBarItem(id: ownItem.id, width: statusMenu?.anchor.map { Double($0.width) } ?? MenuBarPlaces.usualWidth, position: ownItem.position)]
+      + movable.flatMap { entry -> [MenuBarItem] in
+        let width = MenuBarPlaces.width(of: entry.app)
+        return entry.items.map { MenuBarItem(id: $0.id, width: width, position: $0.position) }
+      }
+    let byID = Dictionary(([ownItem] + movable.flatMap(\.items)).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     var byDomain: [String: [String: Double]] = [:]
-    for (id, place) in MenuBarOrder.positions(wanted) {
+    for (id, place) in MenuBarOrder.positions(wanted, edge: MenuBarPlaces.systemEdge()) {
       guard let item = byID[id] else { continue }
       byDomain[item.domain, default: [:]][item.key] = place
     }
+    if let place = byDomain.removeValue(forKey: own)?[ownKey] { UserDefaults.standard.set(place, forKey: ownKey) }
     var waiting = Store.waitingPlaces
     for (domain, places) in byDomain {
       if NSRunningApplication.runningApplications(withBundleIdentifier: domain).isEmpty {

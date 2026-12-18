@@ -35,7 +35,7 @@ Each rule is one `@Test` in a `@Suite struct Properties` under `apps/app/Tests/R
 
 Rules 11 to 13 hold `apps/app/Sources/RoomyCore/MenuBarOrder.swift`, which turns the order the person wants into the `NSStatusItem Preferred Position <name>` places to save. A place is the distance from the right edge, so a larger place sits further left.
 
-11. `the menu bar shows the order asked`: every icon gets a place, left to right in the order asked, each pair at least the wider icon's width apart, and the rightmost at least its own width from the edge.
+11. `the menu bar shows the order asked`: every icon gets a place, left to right in the order asked, each pair at least the wider icon's width apart, and the rightmost at least its own width left of the edge, the leftmost of Apple's own icons.
 12. `a second arrange has nothing left to write`: arranging the same order again writes no place.
 13. `swapping two icons rewrites only those two`: after one arrange, swapping two icons writes the places of those two and no other.
 
