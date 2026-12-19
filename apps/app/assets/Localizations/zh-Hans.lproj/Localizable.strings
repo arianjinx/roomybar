@@ -1,6 +1,5 @@
-"Accessibility:" = "辅助功能：";
+"%@:" = "%@：";
 "Allow" = "允许";
-"Allow Accessibility…" = "允许辅助功能…";
 "Allow Access…" = "允许访问…";
 "Allow access to the menu bar list to see your apps." = "允许访问菜单栏列表以查看你的 App。";
 "Allowed" = "已允许";
@@ -48,7 +47,7 @@
 "Reset RoomyBar to its defaults?" = "将 RoomyBar 恢复为默认设置？";
 "Reset to Defaults…" = "恢复默认设置…";
 "RoomyBar Settings" = "RoomyBar 设置";
-"RoomyBar needs Accessibility to open a hidden app's menu." = "RoomyBar 需要辅助功能才能打开已隐藏 App 的菜单。";
+"To open a hidden app's menu, allow RoomyBar in %@." = "要打开已隐藏 App 的菜单，请在“%@”中允许 RoomyBar。";
 "RoomyBar needs access to the menu bar list to hide apps." = "RoomyBar 需要访问菜单栏列表才能隐藏 App。";
 "Save" = "存储";
 "Save As" = "存储为";
@@ -68,3 +67,4 @@
 "Choose the file named %@." = "请选择名为 %@ 的文件。";
 "macOS did not let RoomyBar read that file." = "macOS 未允许 RoomyBar 读取该文件。";
 "RoomyBar could not save its access: %@" = "RoomyBar 无法保存访问权限：%@";
+"Device Control and Data Access" = "设备控制和数据访问";

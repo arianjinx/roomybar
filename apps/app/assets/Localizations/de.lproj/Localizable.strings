@@ -1,6 +1,5 @@
-"Accessibility:" = "Bedienungshilfen:";
+"%@:" = "%@:";
 "Allow" = "Erlauben";
-"Allow Accessibility…" = "Bedienungshilfen erlauben …";
 "Allow Access…" = "Zugriff erlauben …";
 "Allow access to the menu bar list to see your apps." = "Erlaube den Zugriff auf die Menüleistenliste, um deine Apps zu sehen.";
 "Allowed" = "Erlaubt";
@@ -48,7 +47,7 @@
 "Reset RoomyBar to its defaults?" = "RoomyBar auf die Standardwerte zurücksetzen?";
 "Reset to Defaults…" = "Auf Standardwerte zurücksetzen …";
 "RoomyBar Settings" = "RoomyBar-Einstellungen";
-"RoomyBar needs Accessibility to open a hidden app's menu." = "RoomyBar braucht die Bedienungshilfen, um das Menü einer ausgeblendeten App zu öffnen.";
+"To open a hidden app's menu, allow RoomyBar in %@." = "Um das Menü einer ausgeblendeten App zu öffnen, erlaube RoomyBar in „%@“.";
 "RoomyBar needs access to the menu bar list to hide apps." = "RoomyBar braucht Zugriff auf die Menüleistenliste, um Apps auszublenden.";
 "Save" = "Sichern";
 "Save As" = "Sichern unter";
@@ -68,3 +67,4 @@
 "Choose the file named %@." = "Wähle die Datei mit dem Namen %@.";
 "macOS did not let RoomyBar read that file." = "macOS hat RoomyBar das Lesen dieser Datei nicht erlaubt.";
 "RoomyBar could not save its access: %@" = "RoomyBar konnte den Zugriff nicht sichern: %@";
+"Device Control and Data Access" = "Gerätesteuerung und Datenzugriff";

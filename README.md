@@ -15,7 +15,7 @@ It hides apps with the "Allow in the Menu Bar" switch in System Settings, so Foc
 3. Open RoomyBar from Applications. Its icon appears in the menu bar.
 4. Open Settings from the icon's right-click menu and allow the two permissions below.
 
-RoomyBar needs macOS 27 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu.
+RoomyBar needs macOS 27 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to System Settings › General › Login Items & Extensions, so it starts each time you log in. Turn that off with Start at Login in its menu.
 
 ## Use
 
@@ -36,9 +36,9 @@ RoomyBar asks for both permissions in its Settings window. Press Allow beside ea
 | Permission | When it asks | Why |
 | --- | --- | --- |
 | Access to the menu bar list | When you press Allow beside "Menu bar list" and pick `group.com.apple.controlcenter.plist`. Full Disk Access also works. | To read and flip the "Allow in the Menu Bar" switch for each app. macOS keeps those switches in this file. |
-| Accessibility | When you press Allow beside "Accessibility" | To open a hidden app's menu, and to move icons into the order you set. |
+| Device Control and Data Access | When you press Allow beside "Device Control and Data Access" | To open a hidden app's menu, and to move icons into the order you set. |
 
-RoomyBar does not ask for Screen Recording and makes no network connections.
+RoomyBar does not ask for Screen & System Audio Recording and makes no network connections.
 
 ## Uninstall
 

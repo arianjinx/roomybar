@@ -1,6 +1,5 @@
-"Accessibility:" = "アクセシビリティ：";
+"%@:" = "%@：";
 "Allow" = "許可";
-"Allow Accessibility…" = "アクセシビリティを許可…";
 "Allow Access…" = "アクセスを許可…";
 "Allow access to the menu bar list to see your apps." = "アプリを表示するには、メニューバーリストへのアクセスを許可してください。";
 "Allowed" = "許可済み";
@@ -48,7 +47,7 @@
 "Reset RoomyBar to its defaults?" = "RoomyBarを初期設定に戻しますか？";
 "Reset to Defaults…" = "デフォルトに戻す…";
 "RoomyBar Settings" = "RoomyBarの設定";
-"RoomyBar needs Accessibility to open a hidden app's menu." = "非表示のアプリのメニューを開くには、RoomyBarにアクセシビリティが必要です。";
+"To open a hidden app's menu, allow RoomyBar in %@." = "非表示のアプリのメニューを開くには、「%@」でRoomyBarを許可してください。";
 "RoomyBar needs access to the menu bar list to hide apps." = "アプリを非表示にするには、RoomyBarにメニューバーリストへのアクセスが必要です。";
 "Save" = "保存";
 "Save As" = "別名で保存";
@@ -68,3 +67,4 @@
 "Choose the file named %@." = "%@という名前のファイルを選択してください。";
 "macOS did not let RoomyBar read that file." = "macOSがRoomyBarにそのファイルの読み取りを許可しませんでした。";
 "RoomyBar could not save its access: %@" = "RoomyBarはアクセス権を保存できませんでした: %@";
+"Device Control and Data Access" = "デバイスの制御とデータへのアクセス";

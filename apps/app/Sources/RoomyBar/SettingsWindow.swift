@@ -180,7 +180,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private func refillStatus() {
     Self.empty(status)
     status.addRow(with: statusRow(localized("Menu bar list:"), granted: controller.hasListAccess, action: #selector(allowList)))
-    status.addRow(with: statusRow(localized("Accessibility:"), granted: controller.hasAccessibility, action: #selector(allowAccessibility)))
+    status.addRow(with: statusRow(String(format: localized("%@:"), accessibilityListName()), granted: controller.hasAccessibility, action: #selector(allowAccessibility)))
     if let problem = controller.listAccessError, !controller.hasListAccess {
       let note = NSTextField(wrappingLabelWithString: problem)
       note.textColor = .systemRed

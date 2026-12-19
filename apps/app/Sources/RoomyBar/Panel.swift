@@ -105,8 +105,8 @@ final class Panel: NSObject {
       for (tag, hidden) in apps.enumerated() { add(appRow(hidden, tag: tag)) }
       if apps.isEmpty { add(note(localized("Nothing is hidden yet."))) }
       if !controller.hasAccessibility {
-        add(note(localized("RoomyBar needs Accessibility to open a hidden app's menu.")))
-        add(button(localized("Allow Accessibility…"), #selector(allowAccessibility)))
+        add(note(String(format: localized("To open a hidden app's menu, allow RoomyBar in %@."), accessibilityListName())))
+        add(button(localized("Allow…"), #selector(allowAccessibility)))
       }
     } else {
       add(note(localized("RoomyBar needs access to the menu bar list to hide apps.")))

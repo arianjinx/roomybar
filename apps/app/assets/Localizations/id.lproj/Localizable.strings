@@ -1,6 +1,5 @@
-"Accessibility:" = "Aksesibilitas:";
+"%@:" = "%@:";
 "Allow" = "Izinkan";
-"Allow Accessibility…" = "Izinkan Aksesibilitas…";
 "Allow Access…" = "Izinkan Akses…";
 "Allow access to the menu bar list to see your apps." = "Izinkan akses ke daftar bar menu untuk melihat aplikasi Anda.";
 "Allowed" = "Diizinkan";
@@ -48,7 +47,7 @@
 "Reset RoomyBar to its defaults?" = "Atur ulang RoomyBar ke bawaan?";
 "Reset to Defaults…" = "Kembalikan ke Default…";
 "RoomyBar Settings" = "Pengaturan RoomyBar";
-"RoomyBar needs Accessibility to open a hidden app's menu." = "RoomyBar memerlukan Aksesibilitas untuk membuka menu aplikasi yang tersembunyi.";
+"To open a hidden app's menu, allow RoomyBar in %@." = "Untuk membuka menu aplikasi yang tersembunyi, izinkan RoomyBar di %@.";
 "RoomyBar needs access to the menu bar list to hide apps." = "RoomyBar memerlukan akses ke daftar bar menu untuk menyembunyikan aplikasi.";
 "Save" = "Simpan";
 "Save As" = "Simpan Sebagai";
@@ -68,3 +67,4 @@
 "Choose the file named %@." = "Pilih berkas bernama %@.";
 "macOS did not let RoomyBar read that file." = "macOS tidak mengizinkan RoomyBar membaca berkas itu.";
 "RoomyBar could not save its access: %@" = "RoomyBar tidak dapat menyimpan aksesnya: %@";
+"Device Control and Data Access" = "Kontrol Perangkat dan Akses Data";
