@@ -6,7 +6,7 @@ macOS menu bar app that hides menu bar icons in a drop-down panel. One native Sw
 
 RoomyBar gives your menu bar room. You put each app in one of two sections, Shown or Hidden. Hidden apps leave the bar and wait in a small panel under the RoomyBar icon. Click a hidden app in the panel and its real menu opens, without its icon coming back to the bar.
 
-It hides apps with the "Allow in the Menu Bar" switch in System Settings, so Focus, the microphone indicator and the clock keep working. It uses no Screen Recording, no timers and no polling. It acts only when you click, press its shortcut or open an app.
+It hides apps with the "Allow in the Menu Bar" switch in System Settings, so Focus, the microphone indicator and the clock keep working. It asks for no Screen & System Audio Recording, and uses no timers and no polling. It acts only when you click, press its shortcut or open an app.
 
 ## Install
 
