@@ -5,7 +5,7 @@ RoomyBar climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a nu
 | Rung | Name | Law | Score (higher is better unless noted) | Baseline | Frontier |
 |---|---|---|---|---|---|
 | R0 | Gate | All three | `scripts/verify.sh` passes: tests, a release build, and no secret, home path or agent in a commit | yes | yes |
-| R1 | Rules | Never wrong | rules of the arrangement and menu bar order models held by a seeded property test in the `Properties` suite, of the 13 below | 10/10 | 13/13 |
+| R1 | Rules | Never wrong | rules of the arrangement, menu bar order and reveal models held by a seeded property test in the `Properties` suite, of the 14 below | 10/10 | 14/14 |
 | R2 | Package | Never wrong | checks the packaged `dist/RoomyBar.app` passes: it builds, its signature verifies, bundle id `me.arianpradana.roomybar`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | 6/6 | 6/6 |
 | R3 | Start | Never slow | `--bench`: launch to the first run loop pass, in ms, lower is better; it passes under 100 ms | 134 ms | under 100 ms |
 | R4 | Floor | Never slow | `--bench`: physical footprint under 20 MB and idle CPU at 0%, which is at most 1 ms of CPU a second | 12.2 MB, 0.099 ms/s (2/2) | 2/2 |
@@ -38,6 +38,10 @@ Rules 11 to 13 hold `apps/app/Sources/RoomyCore/MenuBarOrder.swift`, which turns
 11. `the menu bar shows the order asked`: after the drags, the apps asked for read left to right in the order asked, and no other icon, such as Apple's own, moves.
 12. `a second arrange has nothing left to write`: arranging the same order again makes no drag.
 13. `swapping two icons rewrites only those two`: from a bar already in order, swapping two apps drags those two and no other.
+
+Rule 14 holds `apps/app/Sources/RoomyCore/Reveals.swift`. An app that starts while its switch is off makes no menu bar item, so the panel turns its switch on for a moment to make one, then off again.
+
+14. `opening a hidden app changes no choice and no switch`: whatever passes, shows, hides, resets or a quit land while the switch is on for a moment, they end with the same choices and switches as without the open.
 
 ## Measuring
 

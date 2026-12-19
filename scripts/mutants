@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Breaks the arrangement and menu bar order rules on purpose, once per rule, and checks that the rule's property test catches it.
 # A property test never seen failing proves nothing. Restores the sources on exit. Runs with scripts/core-test,
-# so it needs a Swift toolchain but no Mac. Each mutant names its file: A is the arrangement, O the menu bar order.
+# so it needs a Swift toolchain but no Mac. Each mutant names its file: A is the arrangement, O the menu bar order,
+# R the reveals that open an app started while hidden.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 A=apps/app/Sources/RoomyCore/Arrangement.swift
 O=apps/app/Sources/RoomyCore/MenuBarOrder.swift
+R=apps/app/Sources/RoomyCore/Reveals.swift
 backup=$(mktemp -d)
-cp "$A" "$O" "$backup/"
-restore() { cp "$backup/$(basename "$A")" "$A"; cp "$backup/$(basename "$O")" "$O"; }
+cp "$A" "$O" "$R" "$backup/"
+restore() { for f in "$A" "$O" "$R"; do cp "$backup/$(basename "$f")" "$f"; done; }
 trap 'restore; rm -rf "$backup"' EXIT
 
 mutants=(
@@ -23,6 +25,9 @@ mutants=(
   "O	the menu bar shows the order asked	through: 0, by: -1)	through: 1, by: -1)"
   "O	a second arrange has nothing left to write	where !staying.contains(wanted[k]) {	where true {"
   "O	swapping two icons rewrites only those two	== \$0 ? 1 : 0)	== \$0 ? 0 : 0)"
+  "R	opening a hidden app changes no choice and no switch	apps.map { pending.contains(\$0.id) ?	apps.map { false ?"
+  "R	opening a hidden app changes no choice and no switch	{ pending.subtract(plan.turnOn) }	{}"
+  "R	opening a hidden app changes no choice and no switch	    return pending	    return []"
 )
 
 caught=0

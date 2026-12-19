@@ -17,6 +17,7 @@ struct Entry {
 /// It acts only on a click, the shortcut and an app launching, so an idle RoomyBar does no work.
 final class Controller {
   private let switches = MenuBarSwitches()
+  private var reveals = Reveals()
   private let own = Bundle.main.bundleIdentifier ?? Signature.bundlePrefix + "roomybar"
   private(set) var sections = Store.sections
   private var statusMenu: StatusMenu?
@@ -45,10 +46,13 @@ final class Controller {
   var hasListAccess: Bool { switches.apps() != nil }
   var hasAccessibility: Bool { AXIsProcessTrusted() }
 
+  /// The list as the saved choices see it, with an app turned on for a moment to open its menu still off.
+  private func listed() -> [TrackedApp]? { switches.apps().map(reveals.settled) }
+
   /// Turns off the hidden apps that are on, and turns back on what RoomyBar switched off and no longer hides.
   /// At launch this also undoes what a crash left behind.
   func reconcile(shown: Set<String> = []) {
-    guard let apps = switches.apps() else { return }
+    guard let apps = listed() else { return }
     apply(Arrangement.reconcile(sections, apps: apps, own: own, shown: shown))
   }
 
@@ -59,13 +63,15 @@ final class Controller {
 
   /// Every switch RoomyBar turned off goes back on, so no icon stays gone while the app is not running.
   func restoreOnQuit() {
-    guard let apps = switches.apps() else { return }
+    guard let apps = listed() else { return }
     apply(Arrangement.restoreAll(sections, apps: apps))
+    let left = reveals.endAll()
+    if !left.isEmpty { switches.set(left, allowed: false) }
   }
 
   /// Every saved choice goes, every app comes back to the menu bar, and the shortcut returns to its default.
   func resetToDefaults() {
-    if let apps = switches.apps() { write(Arrangement.restoreAll(sections, apps: apps).plan) }
+    if let apps = listed() { write(Arrangement.restoreAll(sections, apps: apps).plan) }
     ResetToDefaults.run()
     sections = Store.sections
     registerHotkey()
@@ -96,12 +102,13 @@ final class Controller {
     Store.sections = sections
     guard !result.plan.isEmpty else { return }
     write(result.plan)
-    guard let apps = switches.apps() else { return }
+    guard let apps = listed() else { return }
     sections = Arrangement.confirm(sections, plan: result.plan, apps: apps)
     Store.sections = sections
   }
 
   private func write(_ plan: Plan) {
+    reveals.wrote(plan)
     if !plan.turnOff.isEmpty { switches.set(plan.turnOff, allowed: false) }
     if !plan.turnOn.isEmpty { switches.set(plan.turnOn, allowed: true) }
   }
@@ -118,7 +125,7 @@ final class Controller {
 
   /// The hidden apps that are running, so the panel can open them; nil when the list cannot be read.
   func hiddenApps() -> [HiddenApp]? {
-    guard let apps = switches.apps() else { return nil }
+    guard let apps = listed() else { return nil }
     return apps
       .filter { Arrangement.isEligible($0.id, own: own) && Arrangement.section(of: $0) == .hidden }
       .compactMap { HiddenApp($0) }
@@ -128,7 +135,7 @@ final class Controller {
   /// The apps Settings lists: the running ones and the ones already hidden. Shown apps come first, left to right as
   /// the menu bar shows them, with the ones RoomyBar cannot move last; then the hidden ones by name.
   func arrangeable() -> [Entry] {
-    guard let apps = switches.apps() else { return [] }
+    guard let apps = listed() else { return [] }
     var entries: [Entry] = []
     for app in apps where Arrangement.isEligible(app.id, own: own) {
       let section = Arrangement.section(of: app)
@@ -189,10 +196,22 @@ final class Controller {
     settings.show()
   }
 
+  /// An app that starts while its switch is off never makes its menu bar item, and keeps one it made after the switch
+  /// goes off again. This is how long the switch stays on for it to make one: it took up to 130 ms on macOS 27.2, and an
+  /// on and off with no pause between can reach the app as no change at all.
+  private static let itemPause = Duration.milliseconds(300)
+
   /// Opens the app's real menu, or asks for the permission that is missing.
   func open(_ app: TrackedApp) {
     Task {
-      switch await Reveal.open(app) {
+      var result = await Reveal.open(app)
+      if case .notFound = result, switches.set([app.id], allowed: true) {
+        reveals.begin(app.id)
+        try? await Task.sleep(for: Self.itemPause)
+        if reveals.end(app.id) { switches.set([app.id], allowed: false) }
+        result = await Reveal.open(app)
+      }
+      switch result {
       case .opened: break
       case .needsAccessibility: Reveal.requestAccessibility()
       case .notFound: NSSound.beep()

@@ -54,6 +54,69 @@ extension [TrackedApp] {
   func app(_ id: String) -> TrackedApp? { first { $0.id == id } }
 }
 
+/// RoomyBar as its Controller runs it: Control Center's list, the saved sections and the pending reveals. Each pass
+/// reads the list through the reveals, as the Controller does, and a quit ends every pass after it.
+struct Machine: Equatable {
+  enum Step {
+    case reconcile, show(String), hide(String), reset, quit
+    case beginOpen(String), endOpen(String)
+  }
+
+  var apps: [TrackedApp]
+  var sections: Sections
+  var reveals = Reveals()
+  var running = true
+
+  mutating func run(_ step: Step) {
+    guard running else { return }
+    switch step {
+    case .reconcile: apply(Arrangement.reconcile(sections, apps: reveals.settled(apps), own: own))
+    case .show(let id):
+      sections.hidden.remove(id)
+      apply(Arrangement.reconcile(sections, apps: reveals.settled(apps), own: own, shown: [id]))
+    case .hide(let id):
+      sections.hidden.insert(id)
+      apply(Arrangement.reconcile(sections, apps: reveals.settled(apps), own: own))
+    case .reset:
+      write(Arrangement.restoreAll(sections, apps: reveals.settled(apps)).plan)
+      sections = Sections()
+    case .quit:
+      apply(Arrangement.restoreAll(sections, apps: reveals.settled(apps)))
+      apps = apps.applying(Plan(turnOff: reveals.endAll()))
+      running = false
+    case .beginOpen(let id):
+      apps = apps.applying(Plan(turnOn: [id]))
+      reveals.begin(id)
+    case .endOpen(let id):
+      if reveals.end(id) { apps = apps.applying(Plan(turnOff: [id])) }
+    }
+  }
+
+  private mutating func write(_ plan: Plan) {
+    reveals.wrote(plan)
+    apps = apps.applying(plan)
+  }
+
+  private mutating func apply(_ result: Reconciliation) {
+    sections = result.sections
+    write(result.plan)
+    sections = Arrangement.confirm(sections, plan: result.plan, apps: reveals.settled(apps))
+  }
+}
+
+extension SplitMix64 {
+  mutating func step() -> Machine.Step {
+    let id = pool.randomElement(using: &self) ?? own
+    switch Int.random(in: 0..<9, using: &self) {
+    case 0...2: return .reconcile
+    case 3...4: return .show(id)
+    case 5...6: return .hide(id)
+    case 7: return .reset
+    default: return .quit
+    }
+  }
+}
+
 @Suite struct Properties {
   static let rounds = 2000
 
@@ -180,6 +243,29 @@ extension [TrackedApp] {
         #expect(!confirmed.switchedOff.contains(id), "\(id) is recorded off but never was")
       }
       #expect(confirmed.hidden == result.sections.hidden)
+    }
+  }
+
+  @Test func `opening a hidden app changes no choice and no switch`() {
+    var rng = SplitMix64(state: SplitMix64.seed &+ 13)
+    for _ in 0..<Self.rounds {
+      var plain = Machine(apps: rng.apps(), sections: rng.sections())
+      let steps = (0..<Int.random(in: 0...5, using: &rng)).map { _ in rng.step() }
+      let begin = Int.random(in: 0...steps.count, using: &rng)
+      let end = Int.random(in: begin...steps.count, using: &rng)
+      steps[..<begin].forEach { plain.run($0) }
+      let panel = plain.reveals.settled(plain.apps).filter { !$0.isAllowed && Arrangement.isEligible($0.id, own: own) }
+      guard plain.running, let target = panel.randomElement(using: &rng) else { continue }
+      var opened = plain
+      opened.run(.beginOpen(target.id))
+      for (index, step) in steps.enumerated().dropFirst(begin) {
+        if index == end { opened.run(.endOpen(target.id)) }
+        opened.run(step)
+        plain.run(step)
+      }
+      if end == steps.count { opened.run(.endOpen(target.id)) }
+      #expect(opened.sections == plain.sections, "opening \(target.id) around \(steps) changed the choices")
+      #expect(opened.apps == plain.apps, "opening \(target.id) around \(steps) left a switch changed")
     }
   }
 

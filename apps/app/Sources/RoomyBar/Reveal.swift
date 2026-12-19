@@ -13,8 +13,8 @@ struct HiddenApp {
   }
 }
 
-/// Opens a hidden app's real menu over Accessibility. The app's own extras menu bar still lists its items
-/// while the switch is off, and pressing one opens its menu where the icon was last drawn, with no icon coming back.
+/// Opens a hidden app's real menu over Accessibility. An app that made its item while its switch was on still lists it
+/// in its own extras menu bar after the switch goes off, and pressing it opens its menu with no icon coming back.
 enum Reveal {
   enum Result {
     case opened, needsAccessibility, notFound
