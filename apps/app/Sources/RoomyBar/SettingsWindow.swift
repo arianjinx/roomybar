@@ -14,6 +14,11 @@ final class ClosableWindow: NSWindow {
   }
 }
 
+/// The list's content view. Flipped, so the first row sits at the top and the list starts scrolled to it.
+final class FlippedView: NSView {
+  override var isFlipped: Bool { true }
+}
+
 /// Built on first open only. Each open rebuilds the rows, so the app list and the permissions are current.
 final class SettingsWindow: NSObject, NSWindowDelegate {
   private static let width: CGFloat = 440
@@ -28,6 +33,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private let applyButton = NSButton()
   private let warning = NSTextField(wrappingLabelWithString: "")
   private var entries: [Entry] = []
+  /// What the window shows now. A refresh that would show the same skips the rebuild, so nothing moves on focus.
+  private var shown: Snapshot?
+
+  private struct Snapshot: Equatable {
+    let list: Bool
+    let accessibility: Bool
+    let error: String?
+    let rows: [String]
+  }
   private var recording: Any?
 
   init(controller: Controller) {
@@ -121,12 +135,19 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     scroll.hasVerticalScroller = true
     scroll.drawsBackground = false
     scroll.borderType = .bezelBorder
+    let document = FlippedView()
+    document.translatesAutoresizingMaskIntoConstraints = false
     apps.translatesAutoresizingMaskIntoConstraints = false
-    scroll.documentView = apps
+    document.addSubview(apps)
+    scroll.documentView = document
     let clip = scroll.contentView
     NSLayoutConstraint.activate([
-      apps.topAnchor.constraint(equalTo: clip.topAnchor, constant: 8),
-      apps.leadingAnchor.constraint(equalTo: clip.leadingAnchor, constant: 8),
+      document.topAnchor.constraint(equalTo: clip.topAnchor),
+      document.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
+      document.widthAnchor.constraint(equalTo: clip.widthAnchor),
+      apps.topAnchor.constraint(equalTo: document.topAnchor, constant: 8),
+      apps.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: 8),
+      document.bottomAnchor.constraint(equalTo: apps.bottomAnchor, constant: 8),
       scroll.widthAnchor.constraint(equalToConstant: Self.width - 48),
       scroll.heightAnchor.constraint(equalToConstant: Self.listHeight),
     ])
@@ -142,11 +163,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   private func refresh() {
-    entries = controller.arrangeable()
+    let next = controller.arrangeable()
+    let snapshot = Snapshot(
+      list: controller.hasListAccess, accessibility: controller.hasAccessibility, error: controller.listAccessError,
+      rows: next.map { "\($0.id) \($0.section == .hidden) \($0.isMovable)" })
     applyButton.isEnabled = false
+    refreshShortcut()
+    guard snapshot != shown else { return }
+    shown = snapshot
+    entries = next
     refillStatus()
     refillApps()
-    refreshShortcut()
     fitToContent()
   }
 
@@ -161,6 +188,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       status.addRow(with: [NSGridCell.emptyContentView, note])
     }
     status.column(at: 0).xPlacement = .trailing
+    let height = NSButton(title: localized("Allow…"), target: nil, action: nil).fittingSize.height
+    for index in 0..<2 {
+      status.row(at: index).height = height
+      status.row(at: index).yPlacement = .center
+    }
   }
 
   private func statusRow(_ title: String, granted: Bool, action: Selector) -> [NSView] {
@@ -220,6 +252,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     guard entries.indices.contains(index), entries.indices.contains(other), entries[index].isMovable, entries[other].isMovable
     else { return }
     entries.swapAt(index, other)
+    shown = nil
     applyButton.isEnabled = true
     refillApps()
   }
