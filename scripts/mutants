@@ -22,7 +22,7 @@ mutants=(
   "A	a switch the system left on is not recorded as turned off	next.switchedOff.subtract(plan.turnOff.intersection(stillOn))	next.switchedOff.subtract(plan.turnOff.intersection([]))"
   "O	the menu bar shows the order asked	through: 0, by: -1)	through: 1, by: -1)"
   "O	a second arrange has nothing left to write	where !staying.contains(wanted[k]) {	where true {"
-  "O	swapping two icons rewrites only those two	== $0 ? 1 : 0)	== $0 ? 0 : 0)"
+  "O	swapping two icons rewrites only those two	== \$0 ? 1 : 0)	== \$0 ? 0 : 0)"
 )
 
 caught=0

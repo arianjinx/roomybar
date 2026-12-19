@@ -11,6 +11,9 @@ cp -R apps/app/Sources/RoomyCore "$scratch/Sources/"
 cp -R apps/app/Sources/RoomyBar "$scratch/Sources/"
 cp apps/app/Tests/RoomyCoreTests/*.swift "$scratch/Tests/RoomyCoreTests/"
 cp -R apps/app/assets/Localizations "$scratch/assets/"
+# Linux has no macOS platform to target; a Mac keeps it, or the core builds for macOS 12 and misses newer Foundation.
+platforms='s/platforms: \[.macOS("27.0")\],//'
+[ "$(uname)" = Darwin ] && platforms='s/^$//'
 sed -e '/executableTarget(/,/swiftSettings: approachableConcurrency + \[.defaultIsolation(MainActor.self)\]),/d' \
-  -e 's/platforms: \[.macOS("27.0")\],//' apps/app/Package.swift >"$scratch/Package.swift"
+  -e "$platforms" apps/app/Package.swift >"$scratch/Package.swift"
 swift test --package-path "$scratch" "$@" 2>&1
