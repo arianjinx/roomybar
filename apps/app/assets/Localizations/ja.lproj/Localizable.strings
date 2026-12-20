@@ -68,3 +68,4 @@
 "macOS did not let RoomyBar read that file." = "macOSがRoomyBarにそのファイルの読み取りを許可しませんでした。";
 "RoomyBar could not save its access: %@" = "RoomyBarはアクセス権を保存できませんでした: %@";
 "Device Control and Data Access" = "デバイスの制御とデータへのアクセス";
+"System & App Protection Override" = "システムとアプリの保護の上書き";
