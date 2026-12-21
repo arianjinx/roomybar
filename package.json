@@ -22,9 +22,5 @@
   },
   "trustedDependencies": [],
   "description": "macOS menu bar app that hides menu bar icons in a drop-down panel. One native Swift binary.",
-  "license": "MIT",
-  "cask": {
-    "desc": "Menu bar organizer that hides apps in a drop-down panel",
-    "zap": []
-  }
+  "license": "MIT"
 }
