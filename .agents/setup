@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+[ "$(git rev-parse --is-shallow-repository)" != true ] || git fetch --unshallow
 
 # Safe to run twice: it turns on the hooks and installs the pinned Bun, gitleaks and osv-scanner on any machine.
 # RoomyBar is an AppKit app: swift test, the build and scripts/score need a Mac with Swift 6.2 and jq.
