@@ -38,10 +38,17 @@ if grep -q '\.package(' apps/app/Package.swift; then
   fail "apps/app/Package.swift adds a third-party package; add an audit rung to scripts/score before it lands"
 fi
 
-# Advisories: no package in a tracked lockfile has a known advisory in OSV.
-# It asks api.osv.dev on every run, so a new advisory fails an unchanged tree.
-locks=$(git ls-files -- '*bun.lock' '*package-lock.json' '*Package.resolved' '*Cargo.lock')
-if ! command -v osv-scanner >/dev/null; then
+# Advisories: no lockfile this push changes locks a package with a known advisory in OSV. A lockfile counts when it, or
+# the osv-scanner.toml beside it, differs from where the branch left origin/main. ADVISORIES=all, or no origin/main,
+# scans every one. The owner's daily run finds a warning published later against an unchanged lockfile.
+landed=
+[ "${ADVISORIES:-}" = all ] || landed=$(git merge-base HEAD refs/remotes/origin/main 2>/dev/null) || landed=
+locks=$(for lock in $(git ls-files -- '*bun.lock' '*package-lock.json' '*Package.resolved' '*Cargo.lock'); do
+  [ -n "$landed" ] && git --literal-pathspecs diff --quiet "$landed" -- "$lock" "$(dirname "$lock")/osv-scanner.toml" || echo "$lock"
+done)
+if [ -z "$locks" ]; then
+  :
+elif ! command -v osv-scanner >/dev/null; then
   fail "install osv-scanner (https://github.com/google/osv-scanner); run bash .agents/setup"
 else
   osv_exit=0
