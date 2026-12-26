@@ -33,7 +33,7 @@ enum Reveal {
   static func open(_ app: TrackedApp) async -> Result {
     guard AXIsProcessTrusted() else { return .needsAccessibility }
     let processes = running(app)
-    guard let item = processes.lazy.compactMap({ firstItem(of: $0.processIdentifier) }).first else { return .notFound }
+    guard let item = processes.lazy.compactMap({ items(of: $0.processIdentifier).first }).first else { return .notFound }
     let pids = Set(processes.map(\.processIdentifier))
     let before = windows(of: pids)
     _ = AXUIElementPerformAction(item, "AXPress" as CFString)
@@ -73,8 +73,6 @@ enum Reveal {
       return CGRect(origin: point, size: extent)
     }
   }
-
-  private static func firstItem(of pid: pid_t) -> AXUIElement? { items(of: pid).first }
 
   private static func items(of pid: pid_t) -> [AXUIElement] {
     let application = AXUIElementCreateApplication(pid)

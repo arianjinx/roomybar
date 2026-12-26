@@ -88,10 +88,8 @@ final class Panel: NSObject {
   @objc private func allowAccessibility() { Reveal.requestAccessibility() }
 
   @objc private func allowList() {
-    if controller.requestListAccess() { showAfterAccess() } else if controller.listAccessError != nil { controller.openSettings() }
+    if controller.requestListAccess() { controller.showPanel() } else if controller.listAccessError != nil { controller.openSettings() }
   }
-
-  private func showAfterAccess() { controller.showPanel() }
 
   private func rebuild() {
     for view in stack.arrangedSubviews {

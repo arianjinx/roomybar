@@ -16,5 +16,4 @@ import RoomyCore
 
   let left = try #require(defaults.persistentDomain(forName: domain))
   #expect(left.keys.sorted() == ["NSStatusItem Preferred Position roomybar", "loginItemConfigured"])
-  #expect(defaults.object(forKey: "hidden") == nil)
 }

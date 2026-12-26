@@ -72,7 +72,7 @@ final class MenuBarSwitches {
   private func keep(_ url: URL) -> String? {
     do {
       let bookmark = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
-      Store.listBookmark = bookmark
+      Store.saveListBookmark(bookmark)
       take(bookmark)
       return nil
     } catch {
@@ -94,7 +94,7 @@ final class MenuBarSwitches {
     scoped?.stopAccessingSecurityScopedResource()
     scoped = url
     if stale, let fresh = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil) {
-      Store.listBookmark = fresh
+      Store.saveListBookmark(fresh)
     }
   }
 }

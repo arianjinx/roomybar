@@ -42,7 +42,6 @@ final class Controller {
     Store.signalReady()
   }
 
-
   var hasListAccess: Bool { switches.apps() != nil }
   var hasAccessibility: Bool { AXIsProcessTrusted() }
 
@@ -121,7 +120,6 @@ final class Controller {
       reconcile()
     }
   }
-
 
   /// The hidden apps that are running, so the panel can open them; nil when the list cannot be read.
   func hiddenApps() -> [HiddenApp]? {

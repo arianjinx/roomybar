@@ -43,16 +43,11 @@ enum Store {
   }
 
   /// The grant for Control Center's list lives in a file of its own, so a reset never takes the access away.
-  static var listBookmark: Data? {
-    get { try? Data(contentsOf: bookmarkFile) }
-    set {
-      guard let newValue else {
-        try? FileManager.default.removeItem(at: bookmarkFile)
-        return
-      }
-      try? FileManager.default.createDirectory(at: bookmarkFile.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try? newValue.write(to: bookmarkFile, options: .atomic)
-    }
+  static var listBookmark: Data? { try? Data(contentsOf: bookmarkFile) }
+
+  static func saveListBookmark(_ bookmark: Data) {
+    try? FileManager.default.createDirectory(at: bookmarkFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try? bookmark.write(to: bookmarkFile, options: .atomic)
   }
 
   private static var bookmarkFile: URL {

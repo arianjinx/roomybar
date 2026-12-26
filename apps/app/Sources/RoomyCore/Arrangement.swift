@@ -32,11 +32,6 @@ public struct Reconciliation: Equatable, Sendable {
   public var plan: Plan
   /// Save this before writing the plan.
   public var sections: Sections
-
-  public init(plan: Plan, sections: Sections) {
-    self.plan = plan
-    self.sections = sections
-  }
 }
 
 public enum Arrangement {
