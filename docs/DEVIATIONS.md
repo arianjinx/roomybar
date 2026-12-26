@@ -13,7 +13,3 @@ Intended differences from a rule in GOAL.md, with the reason.
 ## `Signature.swift` calls `NSApp.activate()`
 
 `Signature.swift` is byte for byte the same in every app and calls the macOS 14 `activate()`. Targeting macOS 27 makes a compatibility shadow unnecessary, so RoomyBar has no `Compatibility.swift`.
-
-## R1 to R5 carry no baseline yet
-
-The first Mac run measures them. The orb cannot build the AppKit target.
