@@ -47,6 +47,5 @@ open(p, "w").write(s.replace(f, os.environ["MUT_TO"]))' "$model"
     echo "MISSED: $rule" >&2
   fi
 done
-restore
 echo "mutants: $caught/${#mutants[@]} caught"
 [ "$caught" = "${#mutants[@]}" ]

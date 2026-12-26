@@ -9,8 +9,4 @@ runs=${1:-5}; idle=${2:-20}; original=${3:-${ORIGINAL_APP:-}}
 mkdir -p .build
 swiftc -O scripts/bench.swift -o .build/bench
 [ -x dist/RoomyBar.app/Contents/MacOS/RoomyBar ] || scripts/bundle.sh >/dev/null
-if [ -n "$original" ]; then
-  .build/bench "$runs" "$idle" dist/RoomyBar.app/Contents/MacOS/RoomyBar "$original"
-else
-  .build/bench "$runs" "$idle" dist/RoomyBar.app/Contents/MacOS/RoomyBar
-fi
+.build/bench "$runs" "$idle" dist/RoomyBar.app/Contents/MacOS/RoomyBar ${original:+"$original"}
